@@ -1,31 +1,53 @@
-# Virtual Environment
-venv/
-env/
-ENV/
-.venv/
+# Secrets — never commit real environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 
-# Python bytecode
+# Downloaded reference repositories (not part of this codebase)
+repos/
+
+# Python (services/brain)
+.venv/
+venv/
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-
-# Environments
-.env
-.env.local
-
-# Database temporary/journal files
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
-
-# IDE & OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Testing
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
 .coverage
 htmlcov/
+
+# Node / TypeScript (website tooling, tests)
+node_modules/
+dist/
+.next/
+.turbo/
+
+# Go (services/gateway)
+*.test
+*.out
+gateway
+coverage.out
+
+# Rust (crates/, WASM stylometry)
+target/
+pkg/
+wasm-pack.log
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Docker / local data
+pgdata/
+*.log
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp

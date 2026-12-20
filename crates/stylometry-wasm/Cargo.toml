@@ -1,0 +1,18 @@
+[package]
+name = "stylometry-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "JIKO stylometry: analyze a writing sample in the browser (WASM), never on a server."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# wasm-bindgen only on wasm32, so native `cargo test` needs no downloads
+# for the pure logic in src/analyze.rs.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true

@@ -1,167 +1,254 @@
-﻿# 🎭 YOU — AI Digital Persona & Writing Style Clone
+# JIKO 自己 — Meet yourself
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.30%2B-FF4B4B.svg)](https://streamlit.io/)
-[![HuggingFace](https://img.shields.io/badge/Sentence--Transformers-all--MiniLM--L6--v2-yellow.svg)](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+> When you are young, you have yourself — not yet a partner.
+> When you are grown, you have yourself — not yet a child.
+> When you are old, you have yourself — no longer your parents.
+> At every point of your life, at the end of every day, you have yourself.
+> So why not meet yourself?
 
-> **College Capstone / Google AI-ML Program Project**  
-> An end-to-end, privacy-first digital persona engine that learns, quantifies, and clones an individual's unique writing voice. Built using local few-shot retrieval-augmented generation (RAG), vector similarity search, and computational stylometry.
+**JIKO** (自己, Japanese for "self, oneself") is your second self: a
+reflection companion built from your own writing and your own values, that
+talks back to you **in your own voice** — not in a company's voice.
 
----
+Everyone will have their own AI. Most will speak in a company's voice.
+Yours will speak in yours.
 
-## 🚀 Key Highlights
+## Why this exists
 
-* **100% Privacy & Zero Data Egress:** All embeddings and LLM inferences run completely locally using **Ollama (Llama 3 / 3.2)** and local transformer models. Private emails, notes, and messages never touch third-party servers.
-* **Sub-Millisecond Semantic Retrieval:** Employs an in-process **C++ HNSW (Hierarchical Navigable Small World)** vector index (`hnswlib`) over dense 384-dimensional sentence embeddings (`all-MiniLM-L6-v2`).
-* **Computational Stylometry:** Mathematical style profiling calculating vocabulary richness (Type-Token Ratio), average sentence cadence, readability scores, and n-gram frequencies to measure stylistic congruence before and after generation.
-* **Dual Interface:** Comes with both a production-ready **FastAPI** REST API and an interactive **Streamlit** dashboard featuring Plotly radar charts for style visualization.
+Technology connected everyone. And left everyone alone.
 
----
+- **1 in 6** people worldwide are affected by loneliness, and an estimated
+  **871,000 deaths a year** are linked to it — about one every 36 seconds
+  (WHO Commission on Social Connection, 2025).
+- **17–21%** of people aged 13–29 feel lonely (WHO, 2025).
+- **35–43%** of urban youth and singles in India report feeling lonely
+  (India surveys, 2024–25).
 
-## 🏛️ System Architecture
+Today's assistants are generic: the same voice for everyone, and your own
+thoughts stay scattered across chats and notes. JIKO is the opposite bet —
+when nobody is around, your other self is: to talk, to think clearly, and
+to take advice from your own values on hard decisions.
 
-```
-[ User Input / Samples ]
-           │
-           ▼
-┌───────────────────────────────────────────────┐
-│              1. Stylometry Analyzer           │
-│  - Vocab Richness   - Sentence Cadence        │
-│  - Formality Score  - Readability Index       │
-└──────────────────────┬────────────────────────┘
-                       │
-                       ▼
-┌───────────────────────────────────────────────┐
-│           2. Dense Vector Indexing            │
-│  - SentenceTransformers (all-MiniLM-L6-v2)    │
-│  - HNSWLib Cosine Graph Index (Top-K)         │
-└──────────────────────┬────────────────────────┘
-                       │
-                       ▼
-┌───────────────────────────────────────────────┐
-│        3. Dynamic Few-Shot Synthesis          │
-│  - Constructs context-aligned persona prompt  │
-└──────────────────────┬────────────────────────┘
-                       │
-                       ▼
-┌───────────────────────────────────────────────┐
-│          4. Local LLM Inference Engine        │
-│  - Ollama Daemon (Llama 3 / 3.2 3B Quantized) │
-│  - Non-streaming HTTP IPC                     │
-└──────────────────────┬────────────────────────┘
-                       │
-                       ▼
-┌───────────────────────────────────────────────┐
-│        5. Feedback & Similarity Scoring       │
-│  - Computes Style Match %                     │
-│  - Persists exchange in SQLite via SQLAlchemy │
-└───────────────────────────────────────────────┘
-```
+JIKO is a reflection tool. It is **not** a therapist, not a replacement for
+people or professional care, and it makes no medical claims. See
+[Safety](#safety).
 
----
+## What it does
 
-## 📂 Project Structure
+- **Talk to yourself** — a persona shaped by your writing style, memories
+  and values, answering the way you would on a good day.
+- **Journal and reflect** — your thoughts stop getting lost in scattered
+  chats; they become the memory your second self speaks from.
+- **Decide with your own values** — hard calls, answered from what *you*
+  believe, not from a generic template.
+- **Write in your voice** — drafts that sound like you, because the style
+  model is yours.
+- **Time capsule** — talk to who you were, in the words you left behind.
 
-```
-├── app.py                 # Streamlit interactive UI & analytics dashboard
-├── api.py                 # FastAPI REST server (/generate endpoint)
-├── config.py              # Global configuration & threshold settings
-├── test_persona.py        # End-to-end pipeline verification script
-├── requirements.txt       # Pinned dependencies
-├── data/
-│   ├── samples/           # Input text samples for persona training
-│   └── you.db             # SQLite database storing samples and conversations
-├── models/
-│   └── embeddings/        # HNSW index, embeddings (.npy), and metadata
-├── src/
-│   ├── database.py        # SQLAlchemy ORM models (Samples, Conversations, Metrics)
-│   ├── generator.py       # Vector retrieval, prompt synthesis, & Ollama client
-│   ├── persona_trainer.py # Vector index builder & sample manager
-│   └── style_analyzer.py  # Stylometric analysis & similarity math
-└── tests/
-    └── test_persona.py    # Python unittest test suite
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        W[Website<br/>landing + demo UI]
+        R[Rust → WASM stylometry<br/>writing sample analysed<br/>on-device, never uploaded raw]
+    end
+    G[Go gateway<br/>auth · rate limit · sessions · streaming]
+    B[Python brain · FastAPI<br/>RAG · embeddings · agent loop]
+    DB[(Postgres + pgvector<br/>users · personas · chats · HNSW vectors)]
+    L[Ollama<br/>local LLM]
+    S[Supabase<br/>Google login]
+
+    W -->|chat / API| G
+    W --- R
+    G --> B
+    G --> DB
+    G -. login .-> S
+    B --> DB
+    B --> L
 ```
 
----
+| Layer | Language / tech | Real job it does |
+|---|---|---|
+| Website | TypeScript / HTML / CSS, GSAP + Lenis | Desktop-first scroll landing, live demo chat, login UI |
+| Brain | Python, FastAPI, Sentence Transformers, LangGraph, hnswlib | The persona's mind: embeddings, RAG over your memories, agent loop (plan → retrieve → style-check → generate → self-critique) |
+| Gateway | Go (chi), sqlc | API front door: auth, rate limiting, sessions, chat streaming |
+| Stylometry | Rust → WebAssembly (wasm-bindgen) | Analyses your writing sample **in the browser**; the raw sample never leaves your device |
+| Data | SQL, Postgres 16 + pgvector | Users, personas, chats, feedback, usage — and HNSW vector search inside Postgres |
+| Model | Ollama (local LLM) | Generation that can stay fully on your machine |
 
-## ⚡ Quickstart
+Each language is here because it has a real job, not for show: Python for
+the ML ecosystem, Go for a fast concurrent gateway, Rust/WASM for private
+on-device analysis, SQL where the data actually lives.
 
-### 1. Prerequisites & Virtual Environment
-Ensure you have Python 3.10+ installed:
+## Run it
+
+### Option A — Docker (whole stack)
+
+Requires Docker with Compose v2.
+
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/you-persona-clone.git
-cd you-persona-clone
+cp .env.example .env        # fill in real values; .env is git-ignored
+docker compose up --build
+```
 
-# Create and activate virtual environment
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/Mac:
-source venv/bin/activate
+| Service | URL / port | What it is |
+|---|---|---|
+| website | http://localhost:8124 | Landing + demo (nginx, static) |
+| brain | http://localhost:8000 | Python/FastAPI persona service |
+| gateway | http://localhost:8080 | Go API gateway |
+| postgres | localhost:5432 | Postgres 16 + pgvector |
 
-# Install dependencies
+Database migrations in `db/migrations/` run automatically the first time
+the Postgres volume is created. To start over from an empty database:
+`docker compose down -v && docker compose up --build`.
+
+Ollama is expected on the host (`OLLAMA_HOST`, default
+`http://host.docker.internal:11434` inside compose) so the model and your
+words stay on your machine. Pull a model first, e.g. `ollama pull llama3.1:8b`.
+
+### Option B — Local, piece by piece
+
+**Website only** (the demo works standalone, replies are generated locally
+in the browser):
+
+```bash
+python3 -m http.server 8124 --directory website
+# open http://127.0.0.1:8124
+```
+
+**Brain** (Python):
+
+```bash
+cd services/brain
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+uvicorn main:app --reload --port 8000   # entrypoint per services/brain
 ```
 
-### 2. Start Local Ollama (Optional for Inference)
+**Gateway** (Go):
+
 ```bash
-# Start Ollama daemon
-ollama serve
-
-# In another terminal, pull the model
-ollama pull llama3
+cd services/gateway
+go run .                                # listens on :8080
 ```
-*(Note: If Ollama is offline, the pipeline still performs vector retrieval, stylometry analysis, and prompt synthesis gracefully).*
 
-### 3. Run Pipeline Verification Test
+**Database** (Postgres + pgvector, if you don't run the full compose):
+
 ```bash
-python test_persona.py
+docker run -d --name jiko-postgres -p 5432:5432 \
+  -e POSTGRES_DB=jiko -e POSTGRES_USER=jiko -e POSTGRES_PASSWORD=change-me \
+  -v "$PWD/db/migrations:/docker-entrypoint-initdb.d:ro" \
+  pgvector/pgvector:pg16
 ```
 
-### 4. Run the Streamlit Dashboard
-```bash
-streamlit run app.py
-```
-Open [http://localhost:8501](http://localhost:8501) in your browser.
+**Rust stylometry** (WASM):
 
-### 5. Run the FastAPI REST Server
 ```bash
-uvicorn api:app --reload --port 8000
+cd crates/stylometry-wasm
+cargo test
+wasm-pack build --target web            # output pkg/, loaded by the website
 ```
-API Documentation will be live at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+All configuration is via environment variables — see
+[`.env.example`](.env.example) for the full list with comments. No real
+secret ever belongs in the repo; CI runs gitleaks and Semgrep on every push.
+
+## Tests
+
+Playwright smoke tests cover what a first visitor does: hero visible,
+report counter counting, Try Demo opens, a message gets a reply, and the
+crisis safety line is present.
+
+```bash
+cd tests
+npm ci
+npx playwright install chromium   # first time only
+npm test
+```
+
+The tests serve `website/` themselves on port 8124. Set
+`JIKO_BASE_URL=https://…` to run them against a deployed site instead.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs, on every push and PR:
+Python tests, `go vet` + `go test`, `cargo test`, the Playwright smoke
+suite, a `docker compose config` validation, gitleaks secret scanning and
+Semgrep security scanning.
+
+## Safety
+
+JIKO is built for lonely moments, so safety is part of the design, not a
+footnote:
+
+- If a conversation turns to crisis, the persona stops, speaks plainly as
+  *you* talking to yourself, and pushes towards a real human: call someone
+  close, or in India **Tele-MANAS 14416** (free, 24×7, government-run);
+  **112** in an emergency.
+- The persona never says "I am enough, you don't need people." It does the
+  opposite — it nudges you back towards real people. Heavy dependence on a
+  companion is a failure mode we design against, not a growth metric.
+- JIKO makes no claim to prevent self-harm or save lives. No AI can
+  honestly promise that, and pretending otherwise would be dangerous.
+- It is not a clone of a real or deceased person, and not a therapy
+  replacement.
+
+## Privacy
+
+- **Your writing sample is analysed on your device.** Rust compiled to
+  WebAssembly runs the stylometry in your browser; the raw sample is not
+  uploaded for analysis.
+- **The model can be fully local** via Ollama — generation does not have to
+  leave your machine.
+- **Analytics are off by default.** The site is PostHog-ready, but PostHog
+  only loads if a `POSTHOG_KEY` is provided in the environment; with no
+  key, nothing is tracked.
+- Secrets live in `.env` (git-ignored) and in CI secret scanning
+  (gitleaks), never in source.
+
+## Status — honest version
+
+This is a working prototype being built in the open, one piece at a time:
+
+- ✅ **Website** — desktop-first landing (hero, story, WHO/India report
+  with the honest 36-second counter, answer, Try Demo) is live in
+  `website/`.
+- ✅ **Demo chat** — works today with a **local fallback**: replies are
+  generated in your browser, rule-based, mirroring your language
+  (English/Hinglish), with the crisis safety response built in. It is
+  clearly labelled as a demo in the UI.
+- 🔌 **Login** — Google sign-in UI is in place and **Supabase-ready**:
+  provide `SUPABASE_URL` / `SUPABASE_ANON_KEY` to wire it up. The demo
+  build creates no account.
+- 🚧 **Brain, gateway, database, Rust WASM** — services under
+  `services/brain`, `services/gateway`, `db/` and `crates/` are being
+  built to replace the demo fallback with the real persona (your memories,
+  your style, learned from your writing). Docker Compose and CI already
+  describe the full stack.
+- 🚧 **SEO** — meta/OG/Twitter tags, `robots.txt` and `sitemap.xml` are in
+  place with a placeholder domain (`jiko.example.com`) to swap at deploy.
+
+No fake numbers anywhere: the only statistics on the site are the cited
+WHO/survey figures above, and the counter is honest maths from them
+(871,000 ÷ 365 ÷ 24 ÷ 60 ÷ 60 ≈ 1 per 36 seconds).
+
+## Repository layout
+
+```
+website/            Landing + demo (static; robots.txt, sitemap.xml)
+services/brain/     Python/FastAPI persona service (RAG, agent loop)
+services/gateway/   Go API gateway (auth, rate limit, streaming)
+crates/             Rust → WASM on-device stylometry
+db/                 Postgres/pgvector migrations + queries
+tests/              Playwright smoke tests
+docker-compose.yml  Full local stack (website, brain, gateway, postgres)
+.github/workflows/  CI: python, go, cargo, playwright, gitleaks, semgrep
+```
+
+## Security
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md) — please report it
+privately instead of opening a public issue.
 
 ---
 
-## 🧪 Running Unit Tests
-
-Run the built-in test suite:
-```bash
-python -m unittest tests/test_persona.py
-```
-
----
-
-## 📊 Technical Evaluation & Metrics
-
-| Component | Technology | Rationale |
-| :--- | :--- | :--- |
-| **Vector Index** | `hnswlib` | C++ graph-based indexing with $O(\log N)$ search latency, far lighter than external DB clusters. |
-| **Embeddings** | `all-MiniLM-L6-v2` | 384-dimensional dense vectors balancing semantic resolution with CPU inference speed. |
-| **Inference** | Ollama (`llama3`) | On-device quantized execution preserving absolute data confidentiality. |
-| **Persistence** | SQLAlchemy / SQLite | Lightweight ACID-compliant local storage with non-expiring session commits. |
-
----
-
-## 🎓 Academic / Project Context
-Developed as an applied project exploring:
-1. Applied NLP and computational stylometry.
-2. Few-shot in-context learning with quantized open-weights models.
-3. Edge deployment and low-resource semantic search architectures.
-
----
-
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
+*JIKO 自己 — Meet yourself.*

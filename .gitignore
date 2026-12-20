@@ -45,6 +45,13 @@ playwright/.cache/
 # Docker / local data
 pgdata/
 *.log
+*.db
+*.sqlite
+*.sqlite3
+/data/
+/models/
+jiko-preview*.html
+website/screenshots/
 
 # OS / editors
 .DS_Store

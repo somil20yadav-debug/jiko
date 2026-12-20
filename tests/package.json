@@ -1,0 +1,1 @@
+{"description":"Playwright smoke tests for the JIKO website (hero, report counter, demo chat).","devDependencies":{"@playwright/test":"1.66.1"},"name":"jiko-tests","private":true,"scripts":{"report":"playwright show-report","test":"playwright test","test:headed":"playwright test --headed"},"version":"0.1.0"}

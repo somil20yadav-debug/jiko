@@ -1,0 +1,7 @@
+# JIKO 自己 — robots.txt
+# Replace the placeholder domain with the real one at deploy time
+# (keep it in sync with SITE_URL, the canonical link and sitemap.xml).
+User-agent: *
+Allow: /
+
+Sitemap: https://jiko.example.com/sitemap.xml

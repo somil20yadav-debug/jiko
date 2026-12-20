@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JIKO 自己</title>
+<meta name="description" content="JIKO learns how you write, then talks back in your own voice — a second self.">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>document.body.classList.add('js');</script>
+<canvas id="world" aria-hidden="true"></canvas>
+<picture><source media="(max-width:768px)" srcset="assets/tree-portrait.webp"><img class="tree-hero" id="tree-hero" src="assets/tree.webp" alt="" aria-hidden="true"></picture>
+<picture><source media="(max-width:768px)" srcset="assets/tree-portrait.webp"><img class="tree-glow" id="tree-glow" src="assets/tree.webp" alt="" aria-hidden="true"></picture>
+<div class="rings-overlay" id="rings-overlay" aria-hidden="true">
+<svg viewBox="0 0 1000 420" fill="none">
+  <ellipse class="ring-base" cx="500" cy="105" rx="470" ry="86" stroke="#6ff2b6"/>
+  <ellipse class="ring-light rl-mint" cx="500" cy="105" rx="470" ry="86" stroke="#6ff2b6"/>
+  <ellipse class="ring-base" cx="500" cy="305" rx="485" ry="92" stroke="#6ff2b6"/>
+  <ellipse class="ring-light rl-amber" cx="500" cy="305" rx="485" ry="92" stroke="#6ff2b6"/>
+</svg></div>
+<div class="dawn" id="dawn" aria-hidden="true"></div>
+<svg class="voice-wave" id="voice-wave" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="wave-grad" x1="0" x2="1"><stop offset="0" stop-color="#6ff2b6" stop-opacity="0"/><stop offset=".25" stop-color="#6ff2b6"/><stop offset=".62" stop-color="#f2ead8"/><stop offset=".85" stop-color="#6ff2b6"/><stop offset="1" stop-color="#6ff2b6" stop-opacity="0"/></linearGradient></defs>
+  <path id="wave-echo" fill="none" stroke="#6ff2b6" stroke-width="1.2" opacity=".18"/>
+  <path id="wave-main" fill="none" stroke="url(#wave-grad)" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
+<!-- Mulaqat scene hataya gaya (2026-12-20): generated photo chipki lagi,
+     roshni/jugnu wala aakar bhi blob laga — Somil ki shart par poora
+     scene hata diya, ped akela hero hai. -->
+<div class="scrim" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="brand" aria-hidden="true">JIKO <span>自己</span></div>
+<div class="rail" aria-hidden="true"><span class="rail-num" id="rail-num">01</span><i class="rail-line"><b id="rail-fill"></b></i><span class="rail-name" id="rail-name">the name</span></div>
+<div id="cursor-light" aria-hidden="true"><i></i></div>
+<div class="phone-progress" aria-hidden="true"><b id="phone-progress-fill"></b></div>
+
+<main id="stage">
+  <section class="scene s0" data-scene="0" aria-label="JIKO">
+    <h1 class="opening-word" aria-label="JIKO"><span>J</span><span>I</span><span>K</span><span class="o-ring">O</span></h1>
+    <p class="opening-kanji">自己</p>
+    <div class="hairline" aria-hidden="true"></div>
+    <p class="scroll-hint" aria-hidden="true">scroll</p>
+  </section>
+
+  <section class="scene s1" data-scene="1">
+    <div class="s1-copy">
+      <h2 class="display"><span class="mask"><span class="line-in">You have</span></span><span class="mask"><span class="line-in"><em class="mint">yourself.</em></span></span></h2>
+      <p class="whisper">It's been waiting.</p>
+      <p class="mono-note">a second self, in your own voice</p>
+      <p class="tree-hint" id="tree-hint">move slowly — the tree notices you</p>
+    </div>
+  </section>
+
+  <section class="scene s2" data-scene="2">
+    <div class="qglow" aria-hidden="true"></div>
+    <div class="qflies" aria-hidden="true"><i class="qfly" style="--x:12%;--y:18%;--d:0s;--t:11s"></i><i class="qfly" style="--x:30%;--y:10%;--d:2.4s;--t:13s"></i><i class="qfly" style="--x:52%;--y:16%;--d:1.2s;--t:12s"></i><i class="qfly" style="--x:72%;--y:12%;--d:3.6s;--t:14s"></i><i class="qfly" style="--x:88%;--y:24%;--d:0.8s;--t:11.5s"></i><i class="qfly" style="--x:64%;--y:34%;--d:2.9s;--t:12.5s"></i><i class="qfly" style="--x:84%;--y:52%;--d:1.7s;--t:13.5s"></i><i class="qfly" style="--x:44%;--y:78%;--d:0.4s;--t:12s"></i><i class="qfly" style="--x:18%;--y:84%;--d:3.1s;--t:14s"></i><i class="qfly" style="--x:70%;--y:86%;--d:2.1s;--t:11s"></i><i class="qfly" style="--x:90%;--y:78%;--d:4.2s;--t:13s"></i><i class="qfly" style="--x:36%;--y:58%;--d:1.5s;--t:12.8s"></i></div>
+    <div class="qthread" aria-hidden="true"><i class="qthread-line"><b class="qthread-fill"></b></i><i class="qbead" data-bead="0"></i><i class="qbead" data-bead="1"></i><i class="qbead" data-bead="2"></i><i class="qbead" data-bead="3"></i></div>
+    <div class="qpara">
+    <p class="qline" data-age="0">When you are young,<br>you have <em class="mint">yourself</em> —<br>not yet a partner.</p>
+    <p class="qline" data-age="1">When you are grown,<br>you have <em class="mint">yourself</em> —<br>not yet a child.</p>
+    <p class="qline" data-age="2">When you are old,<br>you have <em class="mint">yourself</em> —<br>no longer your parents.</p>
+    <p class="qline" data-age="3">At every point of your life,<br>at the end of every day,<br>you have <em class="mint">yourself</em>.</p>
+    </div>
+    <p class="anchor-word" aria-hidden="true">yourself</p>
+    <h2 class="question">So why not meet <em class="amber">yourself?</em></h2>
+  </section>
+
+  <section class="scene s3" data-scene="3">
+    <h2 class="cold cold-1">Technology connected everyone.</h2>
+    <p class="cold cold-2">And left everyone alone.</p>
+  </section>
+
+  <section class="scene s4" data-scene="4">
+    <div class="stat" data-stat="0">
+      <p class="stat-num">1 <span class="stat-in">in</span> 6</p>
+      <p class="stat-mean">people worldwide feel lonely.</p>
+      <p class="stat-src">WHO, 2025</p>
+      <p class="stat-aside">Maybe closer than you think.</p>
+    </div>
+    <div class="stat" data-stat="1">
+      <p class="stat-num" id="stat-deaths">871,000</p>
+      <p class="stat-mean">deaths a year are linked to loneliness.</p>
+      <p class="stat-src">WHO, 2025</p>
+    </div>
+    <div class="stat" data-stat="2">
+      <p class="stat-num">17–21%</p>
+      <p class="stat-mean">of people aged 13–29 feel lonely.</p>
+      <p class="stat-src">WHO, 2025</p>
+    </div>
+    <div class="stat" data-stat="3">
+      <p class="stat-num">35–43%</p>
+      <p class="stat-mean">of urban youth and singles in India report feeling lonely.</p>
+      <p class="stat-src">Indian surveys</p>
+    </div>
+    <div class="heartbeat" id="report">
+      <div class="heart-ring" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><circle class="hr-track" cx="100" cy="100" r="92"/><circle class="hr-fill" id="hr-fill" cx="100" cy="100" r="92"/><circle class="hr-dot" cx="192" cy="100" r="4.5"/></svg>
+        <p class="count-num" id="countdown">36</p>
+      </div>
+      <p class="counter-copy">Every 36 seconds, loneliness quietly takes one more of us.</p>
+      <p class="counter-meta">Estimated from WHO, 2025 · <span id="since">Since you arrived: 0m 00s</span></p>
+      <p class="counter-crisis">In crisis, talk to a human: Tele-MANAS 14416 · Emergency 112</p>
+    </div>
+  </section>
+
+  <section class="scene s5" data-scene="5">
+    <div class="chorus" aria-hidden="true">
+      <p class="chorus-label">every AI you've met</p>
+      <span class="chorus-line">I'm here to help.</span>
+      <span class="chorus-line">As an AI…</span>
+      <span class="chorus-line">How can I assist you today?</span>
+    </div>
+    <h2 class="thesis t1">Everyone will have their own AI.</h2>
+    <p class="thesis t2">Most will speak in a company's voice.</p>
+    <p class="thesis t3"><span class="mint">Yours</span> will speak in <span class="amber">yours.</span></p>
+    <div class="chat-glimpse" id="chat-glimpse" aria-hidden="true">
+      <!-- Ek screen, kai bhasha: akelapan har bhasha mein ek hai.
+           Cursor/ungli paas aaye to woh line zoom hokar saaf dikhti hai. -->
+      <div class="lang-field">
+        <p class="lang-line" lang="hi" style="--x:16%;--y:10%;--t:17s;--d:-3s"><span class="lang-drift"><span class="lang-you">आज बहुत अकेला लग रहा है</span><span class="lang-self">मैं हूँ ना…</span></span></p>
+        <p class="lang-line" lang="ja" style="--x:81%;--y:9%;--t:19s;--d:-8s"><span class="lang-drift"><span class="lang-you">今日はとても寂しい</span><span class="lang-self">ここにいるよ…</span></span></p>
+        <p class="lang-line" lang="es" style="--x:13%;--y:38%;--t:21s;--d:-5s"><span class="lang-drift"><span class="lang-you">Hoy me siento en soledad</span><span class="lang-self">Estoy aquí…</span></span></p>
+        <p class="lang-line" lang="fr" style="--x:82.5%;--y:36%;--t:18s;--d:-11s"><span class="lang-drift"><span class="lang-you">Aujourd'hui, la solitude me pèse</span><span class="lang-self">Je suis là…</span></span></p>
+        <p class="lang-line" lang="pt" style="--x:15%;--y:68%;--t:20s;--d:-7s"><span class="lang-drift"><span class="lang-you">Hoje me sinto tão só</span><span class="lang-self">Estou aqui…</span></span></p>
+        <p class="lang-line" lang="de" style="--x:82.5%;--y:66%;--t:22s;--d:-2s"><span class="lang-drift"><span class="lang-you">Heute fühle ich mich so allein</span><span class="lang-self">Ich bin hier…</span></span></p>
+        <p class="lang-line" lang="ar" dir="rtl" style="--x:30%;--y:86%;--t:18s;--d:-13s"><span class="lang-drift"><span class="lang-you">أشعر بوحدة شديدة اليوم</span><span class="lang-self">أنا هنا…</span></span></p>
+        <p class="lang-line" lang="ko" style="--x:70%;--y:87%;--t:19s;--d:-6s"><span class="lang-drift"><span class="lang-you">오늘은 너무 외로워</span><span class="lang-self">내가 여기 있어…</span></span></p>
+        <p class="lang-line lang-hinglish" style="--x:50%;--y:6%;--t:23s;--d:-9s"><span class="lang-drift"><span class="lang-you">aaj bahut akela lag raha hai</span><span class="lang-self">main hoon na…</span></span></p>
+      </div>
+      <div class="glimpse-center">
+        <p class="glimpse-you"><span id="glimpse-you-text">I feel so alone today</span><i class="caret"></i></p>
+        <p class="glimpse-self"><span id="glimpse-self-text">I'm right here…</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene s6" data-scene="6">
+    <h2 class="product-line">JIKO learns how you write, then talks back in your own voice — a second self.</h2>
+    <p class="reflection-line">Say it to <em class="mint">yourself</em> first.<span class="reflection-sub">I'm not going anywhere — and neither are you.</span></p>
+    <svg width="0" height="0" aria-hidden="true"><filter id="ripple"><feTurbulence id="ripple-turb" type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="2" seed="7" result="n"/><feDisplacementMap id="ripple-disp" in="SourceGraphic" in2="n" scale="7"/></filter></svg>
+  </section>
+
+  <section class="scene s7" data-scene="7" id="demo">
+    <div class="trust-steps" aria-label="How JIKO works">
+      <p class="step"><span>01</span>Write a few true lines</p>
+      <i class="step-line" aria-hidden="true"><b></b></i>
+      <p class="step"><span>02</span>JIKO learns your voice</p>
+      <i class="step-line" aria-hidden="true"><b></b></i>
+      <p class="step"><span>03</span>Talk to yourself, in your words</p>
+    </div>
+    <button class="portal" id="portal" data-open-demo aria-label="Try Demo">
+      <span class="portal-ring" aria-hidden="true"></span>
+      <span class="portal-ring ring-2" aria-hidden="true"></span>
+      <span class="portal-word">Try Demo</span>
+    </button>
+    <p class="privacy-line">First, a few lines in your own words. Your style is built in your browser — it never leaves your device.</p>
+  </section>
+
+  <footer class="scene s8" data-scene="8">
+    <p class="footer-word">JIKO <span>自己</span></p>
+    <p class="footer-tag">Meet yourself.</p>
+    <button class="footer-demo" data-open-demo>Try Demo</button>
+    <div class="footer-band">
+      <p class="footer-crisis"><i class="amber-dot" aria-hidden="true"></i>In crisis, talk to a human: Tele-MANAS 14416 (India, free, 24×7) · Emergency&nbsp;112</p>
+      <p class="footer-line">JIKO is a companion, not a therapist.</p>
+      <p class="footer-line">Sources: WHO Commission on Social Connection, 2025 · Indian urban-youth surveys</p>
+    </div>
+  </footer>
+</main>
+
+<div class="scroll-space" aria-hidden="true"></div>
+
+<div class="overlay" id="demo-overlay" role="dialog" aria-modal="true" aria-label="JIKO demo">
+  <button class="overlay-close" aria-label="Close demo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>
+  <div class="demo-inner">
+    <p class="demo-brand">JIKO <span>自己</span></p>
+    <p class="chat-sub">Your second self, in your own voice.</p>
+    <div id="sample-step">
+      <h2 class="sample-title">First, your words.</h2>
+      <p class="sample-copy">Write two or three true lines, the way you write to yourself. Your style is read here in your browser and never leaves this device.</p>
+      <textarea id="sample-input" rows="3" placeholder="The way you'd say it to yourself…"></textarea>
+      <div class="sample-actions">
+        <button id="sample-go" class="demo-go">Begin
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+        <button id="sample-skip" class="demo-skip">Skip for now</button>
+      </div>
+    </div>
+    <div id="chat-log" hidden aria-live="polite"></div>
+    <form id="chat-form" hidden>
+      <input id="chat-input" type="text" autocomplete="off" placeholder="Say one honest line…">
+      <button type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </form>
+    <p class="chat-foot"><strong>In crisis: Tele-MANAS 14416 · Emergency&nbsp;112</strong></p>
+  </div>
+</div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/CustomEase.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="config.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js","postprocessing":"./vendor/postprocessing.js","simplex-noise":"./vendor/simplex-noise.js"}}
+</script>
+<script type="module" id="world-loader">
+// ESM world: Three r187 + simplex-noise; bloom (postprocessing) desktop only.
+import * as THREE from 'three';
+import { createNoise2D } from 'simplex-noise';
+window.THREE = THREE;
+window.__jikoNoise = createNoise2D();
+await new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = 'scene.js'; s.onload = res; s.onerror = rej;
+  document.body.appendChild(s);
+});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduced && innerWidth > 768 && window.__jikoScene) {
+  try {
+    const PP = await import('postprocessing');
+    const { renderer, scene, camera } = window.__jikoScene;
+    const composer = new PP.EffectComposer(renderer);
+    composer.addPass(new PP.RenderPass(scene, camera));
+    composer.addPass(new PP.EffectPass(camera,
+      new PP.BloomEffect({ intensity: 0.65, luminanceThreshold: 0.35, luminanceSmoothing: 0.25, mipmapBlur: true }),
+      new PP.VignetteEffect({ darkness: 0.55, offset: 0.28 }),
+      new PP.NoiseEffect({ premultiply: true })));
+    window.__jikoPostRender = (dt) => composer.render(dt);
+    window.__jikoPostResize = (w, h) => composer.setSize(w, h);
+  } catch (e) { /* sprite glow carries it */ }
+}
+</script>
+<script src="main.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

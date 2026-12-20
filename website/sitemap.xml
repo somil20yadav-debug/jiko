@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JIKO 自己 — sitemap. Replace the placeholder domain with the real one
+     at deploy time (keep in sync with SITE_URL, canonical and robots.txt).
+     Single-page site for now: one URL, sections are anchors on it. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://jiko.example.com/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

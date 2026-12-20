@@ -71,7 +71,7 @@ which one is live. Nothing is faked.
 | LLM | Local Ollama (`/api/chat`) with persona style + retrieved memories in the system prompt | Rule-based persona replies that mirror the user's language, quote their own writing back, and push toward real people. No LLM quality — templates, honestly. |
 
 Personas are stored **in memory** in this prototype; a restart clears
-them. Postgres persistence is the locked plan (see `../../PLAN.md`).
+them. Postgres persistence is the next step (schema in `../../db/`).
 
 ## Safety (locked, not optional)
 

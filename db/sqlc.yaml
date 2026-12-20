@@ -1,0 +1,22 @@
+# sqlc config — SQL in queries/ is the source of truth, Go code is generated.
+# Regenerate after changing schema or queries:  cd db && sqlc generate
+# Generated code lands in db/gen/ (package db) and is committed, so builds
+# never need sqlc installed. Install: go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "migrations"
+    queries: "queries"
+    gen:
+      go:
+        package: "db"
+        out: "gen"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_empty_slices: true
+        # Embedding params are cast in SQL ($n::vector(384))
+        # and travel as text "[0.1,0.2,...]"; result columns scan into
+        # pgvector-go's pgvector.Vector (sqlc built-in mapping).
+        overrides:
+          - db_type: "vector"
+            go_type: "string"

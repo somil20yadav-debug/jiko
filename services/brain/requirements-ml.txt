@@ -1,0 +1,12 @@
+# JIKO brain — optional ML dependencies (the real paths).
+# When installed, the service automatically uses:
+#   sentence-transformers  -> all-MiniLM-L6-v2 embeddings (384-dim)
+#   hnswlib                -> HNSW vector memory (cosine)
+#   langgraph              -> compiled StateGraph agent flow
+#   numpy                  -> brute-force cosine if hnswlib is missing
+# GET /health always reports which backend is actually active.
+-r requirements.txt
+sentence-transformers>=2.7
+hnswlib>=0.8
+langgraph>=0.2
+numpy>=1.26

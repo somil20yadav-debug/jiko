@@ -1,0 +1,7 @@
+# JIKO brain — core dependencies (light on purpose).
+# The service runs fully on these alone, using the documented fallbacks:
+# hashing embeddings, brute-force cosine memory, sequential agent nodes,
+# rule-based replies. Install requirements-ml.txt for the real ML paths.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6

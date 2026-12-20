@@ -1,0 +1,139 @@
+# JIKO 自己 — local / single-host stack.
+# Copy .env.example to .env first:  cp .env.example .env
+# Then:                             docker compose up --build
+#
+# Ports (host): website 8124 · brain 8000 · gateway 8080 · postgres 5432
+# The website is static and works on its own (local demo fallback);
+# brain/gateway/postgres power the live persona behind it.
+
+name: jiko
+
+services:
+  website:
+    image: nginx:alpine
+    container_name: jiko-website
+    restart: unless-stopped
+    ports:
+      - "${WEBSITE_PORT:-8124}:80"
+    volumes:
+      - ./website:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - jiko
+
+  brain:
+    # Python / FastAPI persona service: RAG, embeddings, agent loop.
+    build:
+      context: ./services/brain
+      dockerfile: Dockerfile
+    container_name: jiko-brain
+    restart: unless-stopped
+    ports:
+      - "${BRAIN_PORT:-8000}:8000"
+    environment:
+      BRAIN_HOST: "0.0.0.0"
+      BRAIN_PORT: "8000"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-jiko}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-jiko}"
+      # Ollama runs on the host by default (privacy-first, local model).
+      # Point OLLAMA_HOST at a container/remote host if you run it elsewhere.
+      OLLAMA_HOST: "${OLLAMA_HOST:-http://host.docker.internal:11434}"
+      LLM_MODEL: "${LLM_MODEL:-llama3.1:8b}"
+      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
+      LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY:-}"
+      LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY:-}"
+      LANGFUSE_HOST: "${LANGFUSE_HOST:-https://cloud.langfuse.com}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Python is guaranteed in the brain image; curl/wget may not be.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - jiko
+
+  gateway:
+    # Go API gateway: auth, rate limiting, sessions, chat streaming.
+    build:
+      context: ./services/gateway
+      dockerfile: Dockerfile
+    container_name: jiko-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      GATEWAY_HOST: "0.0.0.0"
+      GATEWAY_PORT: "8080"
+      BRAIN_URL: "http://brain:8000"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-jiko}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-jiko}"
+      JWT_SECRET: "${JWT_SECRET:-change-me-in-production}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:8124,http://127.0.0.1:8124}"
+      RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-60}"
+      SUPABASE_URL: "${SUPABASE_URL:-}"
+      SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:-}"
+      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY:-}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      brain:
+        condition: service_started
+    healthcheck:
+      # Needs wget in the gateway image; if the image is distroless/scratch,
+      # drop this healthcheck and probe /health from outside instead.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - jiko
+
+  postgres:
+    # Postgres 16 + pgvector: users, personas, chats, HNSW vector search.
+    image: pgvector/pgvector:pg16
+    container_name: jiko-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-jiko}"
+      POSTGRES_USER: "${POSTGRES_USER:-jiko}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me}"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Migrations run once, on first init of an empty data volume.
+      # To re-run from scratch: docker compose down -v && docker compose up
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - jiko
+
+volumes:
+  pgdata:
+    name: jiko-pgdata
+
+networks:
+  jiko:
+    name: jiko-net
+    driver: bridge

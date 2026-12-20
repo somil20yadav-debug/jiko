@@ -219,11 +219,11 @@ This is a working prototype being built in the open, one piece at a time:
 - 🔌 **Login** — Google sign-in UI is in place and **Supabase-ready**:
   provide `SUPABASE_URL` / `SUPABASE_ANON_KEY` to wire it up. The demo
   build creates no account.
-- 🚧 **Brain, gateway, database, Rust WASM** — services under
-  `services/brain`, `services/gateway`, `db/` and `crates/` are being
-  built to replace the demo fallback with the real persona (your memories,
-  your style, learned from your writing). Docker Compose and CI already
-  describe the full stack.
+- ✅ **Brain, gateway, database, Rust WASM** — built and tested locally
+  under `services/brain`, `services/gateway`, `db/` and `crates/`; the
+  website demo uses them when they are running and falls back to local
+  replies when they are not. Personas are still in-memory in the brain;
+  Postgres persistence is the next step.
 - 🚧 **SEO** — meta/OG/Twitter tags, `robots.txt` and `sitemap.xml` are in
   place with a placeholder domain (`jiko.example.com`) to swap at deploy.
 
@@ -240,6 +240,7 @@ services/gateway/   Go API gateway (auth, rate limit, streaming)
 crates/             Rust → WASM on-device stylometry
 db/                 Postgres/pgvector migrations + queries
 tests/              Playwright smoke tests
+scripts/            Build helpers (single-file preview, WASM, tree portrait)
 docker-compose.yml  Full local stack (website, brain, gateway, postgres)
 .github/workflows/  CI: python, go, cargo, playwright, gitleaks, semgrep
 ```

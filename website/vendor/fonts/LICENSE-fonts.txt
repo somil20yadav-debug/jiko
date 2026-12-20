@@ -1,0 +1,3 @@
+Fraunces, IBM Plex Mono, Inter — SIL Open Font License 1.1 (OFL).
+Variable Fraunces + IBM Plex Mono latin woff2 fetched from Google Fonts
+(fonts.gstatic.com) 20 Dec 2026 for local/offline use.

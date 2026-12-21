@@ -316,6 +316,7 @@ tests/              Playwright smoke tests
 docs/               README screenshots + journey GIF
 scripts/            Build helpers (single-file preview, WASM, tree portrait)
 docker-compose.yml  Full local stack (website, brain, gateway, postgres)
+DEPLOY.md           Where it runs live (Vercel + Render) and redeploy steps
 .github/workflows/  CI: python, go, cargo, playwright, gitleaks, semgrep
 ```
 

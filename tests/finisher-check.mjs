@@ -1,8 +1,9 @@
 // Finisher check: demo flow desktop+phone, crisis, delete sach, overflow.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
-const shots = '/home/hatch/workspace/project/ai-digital-persona/website/screenshots';
-const fixture = '/home/hatch/workspace/project/ai-digital-persona/tests/fixtures/upload-pack/01-wa-android.txt';
+const here = new URL('.', import.meta.url).pathname;
+const shots = `${here}../website/screenshots`;
+const fixture = `${here}fixtures/upload-pack/01-wa-android.txt`;
 const browser = await chromium.launch();
 let fail = 0;
 for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {

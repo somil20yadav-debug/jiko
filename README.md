@@ -13,6 +13,17 @@ talks back to you **in your own voice** — not in a company's voice.
 Everyone will have their own AI. Most will speak in a company's voice.
 Yours will speak in yours.
 
+**Live:** https://jiko-taupe.vercel.app — scroll the story, then Try Demo
+at the end. (The demo's brain runs on a free tier that sleeps; the first
+reply can take 30–50 seconds while it wakes, and the demo says so and
+answers locally meanwhile.)
+
+![JIKO scroll journey — the tree and the four-ages quote](docs/journey.gif)
+
+| The four ages | Talk to yourself (demo) |
+|---|---|
+| ![Quote scene: when you are young, you have yourself](docs/quote.jpg) | ![Demo home: a conversation in your own voice under the tree](docs/demo.jpg) |
+
 ## Why this exists
 
 Technology connected everyone. And left everyone alone.
@@ -90,6 +101,34 @@ flowchart LR
 Each language is here because it has a real job, not for show: Python for
 the ML ecosystem, Go for a fast concurrent gateway, Rust/WASM for private
 on-device analysis, and SQL ready for when persistence lands.
+
+## Adding an API key (the honest state)
+
+The live demo's replies are **rule-based** today — templates that mirror
+your language and quote your own lines back. That is a deliberate choice,
+not a missing feature: this is a student prototype, and putting a paid
+API key on a public site means anyone can burn through it.
+
+The LLM layer is built and runs **locally via Ollama**. To use it:
+
+```bash
+ollama pull llama3.2
+OLLAMA_URL=http://localhost:11434 OLLAMA_MODEL=llama3.2 \
+  uvicorn app.main:app --port 8000   # from services/brain/
+curl http://127.0.0.1:8000/health   # reports which mode is active
+```
+
+`OLLAMA_URL` / `OLLAMA_MODEL` / `OLLAMA_TIMEOUT` are the env vars (see
+[`.env.example`](.env.example)). If Ollama is unreachable the brain falls
+back to rule-based replies and `/health` says `rule-based-fallback` —
+it never pretends.
+
+For a **cloud API** (Groq, Gemini, …) there is no key slot yet: it needs
+a small adapter in `services/brain/app/llm.py` next to the Ollama path,
+after which the key would live only in the host's environment (e.g.
+Render env vars) — never in this repo, never in the browser. That
+adapter has **not** been written or tested yet; claiming otherwise
+would be a lie, so this README doesn't.
 
 ## Run it
 
@@ -191,6 +230,10 @@ attempt, too-small) through the real demo against a running brain
 (`:8000`) + website (`:8124`) and checks persona facts, replies and that
 other people's words never leak.
 
+Verified 2026-12-21: brain pytest **17/17**, Playwright smoke **8/8**.
+QC upload pack **10/10** (no other-person leak) from the same day's
+forensic pass; Rust stylometry **9/9** in CI (`cargo test`).
+
 GitHub Actions (`.github/workflows/ci.yml`) runs, on every push and PR:
 Python tests, `go vet` + `go test`, `cargo test`, the Playwright smoke
 suite, a `docker compose config` validation, gitleaks secret scanning and
@@ -252,8 +295,10 @@ This is a working prototype being built in the open, one piece at a time:
 - 🚧 **Postgres persistence** — schema + sqlc queries in `db/` only; no
   service connects to it yet. That is the next step, not a shipped
   feature.
-- 🚧 **SEO** — meta/OG/Twitter tags, `robots.txt` and `sitemap.xml` are in
-  place with a placeholder domain (`jiko.example.com`) to swap at deploy.
+- ✅ **Live + SEO** — deployed at https://jiko-taupe.vercel.app (website
+  on Vercel; Go gateway + Python brain on Render free tier, which sleeps —
+  first reply can take 30–50s). Canonical/OG tags, `robots.txt` and
+  `sitemap.xml` point at the real domain.
 
 No fake numbers anywhere: the only statistics on the site are the cited
 WHO/survey figures above, and the counter is honest maths from them
@@ -268,6 +313,7 @@ services/gateway/   Go API gateway (rate limit, sessions, streaming)
 crates/             Rust → WASM on-device stylometry
 db/                 Postgres/pgvector schema + queries (planned, not wired)
 tests/              Playwright smoke tests
+docs/               README screenshots + journey GIF
 scripts/            Build helpers (single-file preview, WASM, tree portrait)
 docker-compose.yml  Full local stack (website, brain, gateway, postgres)
 .github/workflows/  CI: python, go, cargo, playwright, gitleaks, semgrep

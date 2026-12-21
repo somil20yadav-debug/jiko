@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (brain)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install brain dependencies (if present)
+        run: |
+          python -m pip install --upgrade pip pytest
+          for f in services/brain/requirements.txt services/brain/requirements-dev.txt; do
+            if [ -f "$f" ]; then pip install -r "$f"; fi
+          done
+          if [ -f services/brain/pyproject.toml ]; then pip install -e services/brain || true; fi
+      - name: Run brain tests
+        run: |
+          if [ -d services/brain/tests ] || ls services/brain/test_*.py >/dev/null 2>&1; then
+            python -m pytest services/brain -q
+          elif [ -d services/brain ]; then
+            echo "::notice::No brain tests yet — syntax-checking sources instead."
+            python -m compileall -q services/brain
+          else
+            echo "::notice::services/brain not present yet — skipping."
+          fi
+
+  go:
+    name: Go (gateway)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: false
+      - name: Vet and test gateway
+        run: |
+          if [ -f services/gateway/go.mod ]; then
+            cd services/gateway
+            go vet ./...
+            go test ./...
+          else
+            echo "::notice::services/gateway/go.mod not present yet — skipping."
+          fi
+
+  rust:
+    name: Rust (crates)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates
+      - name: Cargo test
+        run: |
+          if [ -f crates/Cargo.toml ]; then
+            cargo test --manifest-path crates/Cargo.toml --workspace
+          elif ls crates/*/Cargo.toml >/dev/null 2>&1; then
+            for manifest in crates/*/Cargo.toml; do
+              cargo test --manifest-path "$manifest"
+            done
+          else
+            echo "::notice::crates/ not present yet — skipping."
+          fi
+
+  playwright:
+    name: Playwright smoke (website)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/playwright-report/
+          retention-days: 7
+
+  compose:
+    name: Docker Compose config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose config --services
+
+  gitleaks:
+    name: Gitleaks (secret scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  semgrep:
+    name: Semgrep (security scan)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan
+        run: >-
+          semgrep scan --config auto --error
+          --exclude repos --exclude node_modules --exclude target
+          --exclude test-results --exclude playwright-report .

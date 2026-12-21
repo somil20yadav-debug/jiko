@@ -115,12 +115,12 @@ em{font-style:italic}
   text-transform:uppercase;color:var(--grey)}
 
 /* Scene 2 — four ages: lines arrive, stay, para builds */
-.qpara{position:absolute;left:var(--margin);right:var(--margin);top:50%;
-  display:flex;flex-direction:column;gap:1.6vh;text-align:left;max-width:760px}
+.qpara{position:absolute;left:var(--margin);right:var(--margin);top:53%;
+  display:flex;flex-direction:column;gap:1.2vh;text-align:left;max-width:680px}
 .qpara::before{content:"";position:absolute;inset:-16vh -14vw;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 72% 74% at 40% 50%,rgba(2,10,6,.60),rgba(2,10,6,.30) 55%,rgba(2,10,6,.08) 78%,transparent 100%)}
-.qline{font-family:var(--serif);font-size:clamp(1.6rem,2.65vw,var(--t38));font-weight:450;
-  line-height:1.42;letter-spacing:-.01em;opacity:0;
+.qline{font-family:var(--serif);font-size:clamp(1.3rem,2vw,30px);font-weight:450;
+  line-height:1.38;letter-spacing:-.01em;opacity:0;
   text-shadow:0 2px 40px rgba(2,10,6,.92)}
 .qline em{font-style:italic}
 .anchor-word{display:none}
@@ -348,8 +348,8 @@ em{font-style:italic}
   .trust-steps .step,.privacy-line,.footer-crisis,.reflection-line,.reflection-sub{
     text-shadow:0 1px 3px rgba(2,10,6,.95),0 2px 22px rgba(2,10,6,.92),0 0 46px rgba(2,10,6,.75)}
   .whisper{font-size:1.55rem}.mono-note{font-size:12.5px;color:#c7d6c9}
-  .qpara{left:24px;right:24px;top:46%;gap:2.2vh}
-  .qline{font-size:22.5px;line-height:1.42}
+  .qpara{left:24px;right:24px;top:50%;gap:1.6vh}
+  .qline{font-size:19.5px;line-height:1.4}
   .stat-mean{font-size:1.22rem}.stat-aside{font-size:1.35rem}
   .counter-copy{font-size:1.55rem}.counter-meta{font-size:12.5px;color:#c7d6c9;white-space:normal}
   .counter-crisis{font-size:16px}

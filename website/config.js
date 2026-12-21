@@ -5,5 +5,5 @@ window.JIKO_CONFIG = {
     // Go gateway origin, e.g. 'https://jiko-gateway.onrender.com'.
     // Empty = local gateway on localhost:8080 during development, and
     // honest local replies anywhere else. Chat: POST {apiBase}/v1/chat
-    apiBase: ''
+    apiBase: 'https://jiko-gateway.onrender.com'
 };

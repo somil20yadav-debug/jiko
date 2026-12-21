@@ -1,0 +1,3 @@
+website/*.js linguist-generated=true
+website/vendor/** linguist-vendored=true
+db/gen/** linguist-generated=true

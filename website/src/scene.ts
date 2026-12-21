@@ -63,6 +63,9 @@
     }
     if (depth >= 3) ends.push(end);
   }
+  // Procedural tree screen par nahi hai (asli artwork hero hai);
+  // grow() sirf seed sequence ke liye chalta hai — hataya to
+  // roots/fireflies ki jagah badal jayegi.
   var treeSegs: Seg[] = [], treeEnds: any[] = [];
   grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.04, 1, 0).normalize(), 3.1, 0.42, 0, false, treeSegs, treeEnds);
   var rootSegs: Seg[] = [], rootEnds: any[] = [];
@@ -85,10 +88,6 @@
     mesh.instanceMatrix.needsUpdate = true;
     return mesh;
   }
-  var barkMat = new THREE.MeshStandardMaterial({ color: '#1c2b20', roughness: 0.95, metalness: 0 });
-  var procTree = instancedSegs(treeSegs, barkMat);
-  procTree.visible = false; // original artwork tree is the hero; procedural tree retired
-  scene.add(procTree);
   var rootMat = new THREE.MeshStandardMaterial({
     color: '#0d2417', roughness: 0.9, emissive: '#14402a', emissiveIntensity: 0.25,
     transparent: true, opacity: 0.25
@@ -111,15 +110,11 @@
         'uniform float uOpacity,uMix,uTime,uPulse;' + frag
     });
   }
+  // Canopy/reflection retired the (visible=false) — code gaya, par
+  // seed sequence wahi rakhi hai warna roots/fireflies ki jagah
+  // badal jati. Leaf loop 6 rnd/leaf khata tha.
   var leafCount = phone ? 1300 : 2800;
-  var leafPos = new Float32Array(leafCount * 3), leafSeed = new Float32Array(leafCount), leafSize = new Float32Array(leafCount);
-  for (var li = 0; li < leafCount; li++) {
-    var e = treeEnds[Math.floor(rnd() * treeEnds.length)] || new THREE.Vector3(0, 6, 0);
-    leafPos[li * 3] = e.x + rr(-1.15, 1.15);
-    leafPos[li * 3 + 1] = Math.max(2.4, e.y + rr(-0.9, 0.9));
-    leafPos[li * 3 + 2] = e.z + rr(-1.15, 1.15);
-    leafSeed[li] = rnd(); leafSize[li] = rr(4, 9);
-  }
+  for (var li = 0; li < leafCount * 6; li++) rnd();
   function makePoints(pos: Float32Array, seeds: Float32Array, sizes: Float32Array, mat: any) {
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -127,27 +122,6 @@
     g.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     var pts = new THREE.Points(g, mat); pts.frustumCulled = false; return pts;
   }
-  var canopyMat = pointsMaterial(
-    'void main(){ vSeed=aSeed; vec3 p=position;' +
-    ' float sway=sin(uTime*0.7+aSeed*40.0+p.y*0.6)*0.14+sin(uTime*1.7+aSeed*90.0)*0.05;' +
-    ' p.x+=sway*(0.6+uWind*2.2); p.z+=cos(uTime*0.55+aSeed*60.0)*0.1;' +
-    ' p.y+=sin(uTime*0.9+aSeed*70.0)*0.06;' +
-    ' vFade=step(aSeed,uDensity);' +
-    ' vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=aSize*(26.0/-mv.z); gl_Position=projectionMatrix*mv; }',
-    'void main(){ vec2 c=gl_PointCoord-0.5; float d=length(c); if(d>0.5) discard;' +
-    ' float a=smoothstep(0.5,0.05,d)*0.42*uOpacity*vFade;' +
-    ' vec3 col=mix(uColA,uColB,fract(vSeed*7.31));' +
-    ' col*=0.62+0.38*sin(uTime*1.3+vSeed*80.0);' +
-    ' gl_FragColor=vec4(col,a); }');
-  var canopy = makePoints(leafPos, leafSeed, leafSize, canopyMat);
-  canopy.visible = false;
-  scene.add(canopy);
-  var reflMat = canopyMat.clone();
-  reflMat.uniforms = THREE.UniformsUtils.clone(canopyMat.uniforms);
-  var reflection = makePoints(leafPos, leafSeed, leafSize, reflMat);
-  reflection.scale.y = -0.92; reflection.position.y = 0.05; reflection.visible = false;
-  scene.add(reflection);
-
   // ---- Ground + pool ----
   var groundMat = new THREE.MeshBasicMaterial({ color: '#071711', transparent: true, opacity: 0.35 });
   var ground = new THREE.Mesh(new THREE.CircleGeometry(130, 40), groundMat);
@@ -197,40 +171,9 @@
   flyMat.uniforms.uColB.value = new THREE.Color('#f2b24a');
   scene.add(makePoints(flyPos, flySeed, flySize, flyMat));
 
-  // ---- Cold grid (Scene 3) ----
-  var gridCols = 64, gridRows = 34, gridCount = gridCols * gridRows;
-  var gridPos = new Float32Array(gridCount * 3), gridSeed = new Float32Array(gridCount), gridSize = new Float32Array(gridCount);
-  var gi = 0;
-  for (var gx = 0; gx < gridCols; gx++) for (var gz = 0; gz < gridRows; gz++) {
-    gridPos[gi * 3] = (gx - gridCols / 2) * 1.7;
-    gridPos[gi * 3 + 1] = 0.12;
-    gridPos[gi * 3 + 2] = 12 - gz * 1.7;
-    gridSeed[gi] = rnd(); gridSize[gi] = rr(5, 6.8); gi++;
-  }
-  var gridMat = pointsMaterial(
-    'varying vec3 vWorld; void main(){ vSeed=aSeed; vec3 p=position;' +
-    ' float blink=step(0.35,0.5+0.5*sin(uTime*(0.5+aSeed*0.8)+aSeed*300.0));' +
-    ' float wave=0.5+0.5*sin(uTime*0.7+p.x*0.16+p.z*0.1);' +
-    ' vFade=blink*(0.35+0.65*wave); vWorld=p;' +
-    ' vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=aSize*(30.0/-mv.z); gl_Position=projectionMatrix*mv; }',
-    'varying vec3 vWorld; uniform vec3 uCursor;' +
-    'void main(){ vec2 c=gl_PointCoord-0.5; if(max(abs(c.x),abs(c.y))>0.5) discard;' +
-    ' float warm=smoothstep(7.0,0.5,distance(vWorld.xz,uCursor.xz));' +
-    ' vec3 col=mix(vec3(0.45,0.55,0.50),vec3(0.95,0.70,0.29),warm);' +
-    ' gl_FragColor=vec4(col,uOpacity*vFade*0.9); }');
-  // grid frag needs uCursor declared in fragment scope
-  gridMat.fragmentShader = 'varying float vSeed; varying float vFade; uniform float uOpacity; uniform vec3 uCursor; varying vec3 vWorld;' +
-    'void main(){ vec2 c=gl_PointCoord-0.5; if(max(abs(c.x),abs(c.y))>0.5) discard;' +
-    ' float warm=smoothstep(7.0,0.5,distance(vWorld.xz,uCursor.xz));' +
-    ' vec3 col=mix(vec3(0.45,0.55,0.50),vec3(0.95,0.70,0.29),warm);' +
-    ' gl_FragColor=vec4(col,uOpacity*vFade*0.9); }';
-  gridMat.vertexShader = 'attribute float aSeed; attribute float aSize; varying float vSeed; varying float vFade; varying vec3 vWorld;' +
-    'uniform float uTime; void main(){ vSeed=aSeed; vec3 p=position;' +
-    ' float blink=step(0.35,0.5+0.5*sin(uTime*(0.5+aSeed*0.8)+aSeed*300.0));' +
-    ' float wave=0.5+0.5*sin(uTime*0.7+p.x*0.16+p.z*0.1);' +
-    ' vFade=blink*(0.35+0.65*wave); vWorld=p;' +
-    ' vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=aSize*(30.0/-mv.z); gl_Position=projectionMatrix*mv; }';
-  scene.add(makePoints(gridPos, gridSeed, gridSize, gridMat));
+  // Cold grid retired tha (opacity har frame 0) — seed ke liye
+  // uske 64x34 points ke 2-2 rnd yahin kha liye.
+  for (var gi = 0; gi < 64 * 34 * 2; gi++) rnd();
 
   // ---- Root pulses + nodes + underground dust ----
   var pulseCount = 130;
@@ -261,7 +204,7 @@
     ' gl_FragColor=vec4(uColA,smoothstep(0.5,0.0,d)*uOpacity*0.5); }');
   scene.add(makePoints(dustPos, dustSeed, dustSize, dustMat));
 
-  // ---- Rings: mint orbit + THE amber traveller ----
+  // ---- Glow sprite ----
   function glowTexture() {
     var c = document.createElement('canvas'); c.width = c.height = 128;
     var ctx = c.getContext('2d')!;
@@ -272,22 +215,6 @@
     return new THREE.CanvasTexture(c);
   }
   var glowTex = glowTexture();
-  function makeRing(radius: number, tube: number, color: string) {
-    var grp = new THREE.Group();
-    var mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9 });
-    grp.add(new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 10, 140), mat));
-    var halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: color, transparent: true, opacity: 0.16,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    halo.scale.set(radius * 2.15, radius * 2.15, 1);
-    grp.add(halo);
-    grp.userData = { mat: mat, halo: halo.material };
-    scene.add(grp);
-    return grp;
-  }
-  var mintRing = makeRing(5.4, 0.03, '#6ff2b6'); mintRing.visible = false;
-  var amberRing = makeRing(4.2, 0.045, '#f2b24a'); amberRing.visible = false;
   // Moon/canopy glow sprite
   var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex, color: '#6ff2b6', transparent: true, opacity: 0.3,
@@ -355,14 +282,6 @@
     }
     return bgA.set(bgKeys[bgKeys.length - 1][1]);
   }
-  var colKeys: any[] = [ // [p, colA, colB, density]
-    [0.00, '#2c7a55', '#123d2a', 0.9], [0.11, '#6ff2b6', '#1d7a4c', 1],
-    [0.20, '#8ff5c4', '#2c9a63', 1], [0.26, '#3fae72', '#14532f', 1],
-    [0.29, '#f2b24a', '#8a5a1e', 0.5], [0.325, '#9fd8c8', '#33544a', 0.1],
-    [0.40, '#5d7a6a', '#24382e', 0.35], [0.63, '#2c7a55', '#123d2a', 0.5],
-    [0.73, '#6ff2b6', '#1d7a4c', 0.85], [0.88, '#c9f7a8', '#3f9a5c', 1],
-    [1.00, '#6ff2b6', '#1d7a4c', 0.9]
-  ];
   function applyProgress(p: number, t: number) {
     var pos = camAt(p, 1), look = camAt(p, 2);
     if (phone) pos[0] *= 0.45; // lateral arc, tree never leaves frame
@@ -377,24 +296,8 @@
     (scene.fog as any).density = track(
       [[0, 0.058], [0.055, 0.042], [0.11, 0.026], [0.34, 0.034], [0.43, 0.02],
        [0.55, 0.03], [0.73, 0.018], [0.88, 0.011], [1, 0.026]], p);
-    // canopy season
-    for (var i = 1; i < colKeys.length; i++) {
-      if (p <= colKeys[i][0]) {
-        var k = smooth(colKeys[i - 1][0], colKeys[i][0], p);
-        canopyMat.uniforms.uColA.value.set(colKeys[i - 1][1]).lerp(new THREE.Color(colKeys[i][1]), k);
-        canopyMat.uniforms.uColB.value.set(colKeys[i - 1][2]).lerp(new THREE.Color(colKeys[i][2]), k);
-        canopyMat.uniforms.uDensity.value = lerp(colKeys[i - 1][3], colKeys[i][3], k);
-        break;
-      }
-    }
-    canopyMat.uniforms.uOpacity.value = track([[0, 0.02], [0.05, 0.35], [0.09, 1], [0.43, 0.55], [0.55, 0.3], [0.73, 0.95], [1, 0.9]], p);
-    reflMat.uniforms.uColA.value.copy(canopyMat.uniforms.uColA.value);
-    reflMat.uniforms.uColB.value.copy(canopyMat.uniforms.uColB.value);
-    reflMat.uniforms.uDensity.value = canopyMat.uniforms.uDensity.value;
-    reflMat.uniforms.uOpacity.value = track([[0, 0], [0.11, 0.34], [0.38, 0.2], [0.5, 0], [0.68, 0.42], [0.88, 0.3], [1, 0.15]], p);
     flyMat.uniforms.uOpacity.value = track(
       [[0, 0.13], [0.06, 0.5], [0.11, 0.9], [0.29, 0.5], [0.325, 0.04], [0.43, 0], [0.63, 0], [0.7, 0.75], [0.88, 0.85], [1, 0.4]], p);
-    gridMat.uniforms.uOpacity.value = 0; // square particles hata diye; thand andhere se
     pulseMat.uniforms.uOpacity.value = track([[0.46, 0], [0.52, 0.32], [0.65, 0.32], [0.7, 0]], p);
     dustMat.uniforms.uOpacity.value = track([[0.46, 0], [0.54, 0.22], [0.66, 0]], p);
     rootMat.opacity = track([[0, 0.06], [0.46, 0.08], [0.53, 0.16], [0.66, 0.13], [0.75, 0.07]], p);
@@ -406,33 +309,6 @@
     moon.intensity = track([[0, 60], [0.11, 260], [0.355, 120], [0.43, 26], [0.55, 22], [0.88, 200]], p);
     moonGlow.material.opacity = track([[0, 0.05], [0.11, 0.22], [0.43, 0.04], [0.55, 0], [0.73, 0.18], [0.88, 0.3], [1, 0.22]], p)
       * (0.85 + 0.15 * Math.sin(t * 0.9));
-    // rings: mint orbits canopy; amber travels orbit -> heart -> pool -> portal
-    var mintO = track([[0, 0], [0.09, 0.85], [0.4, 0.5], [0.5, 0], [0.7, 0.35], [0.88, 0.7], [1, 0.3]], p);
-    mintRing.userData.mat.opacity = mintO; mintRing.userData.halo.opacity = mintO * 0.15;
-    mintRing.position.set(0, 4.7 + Math.sin(t * 0.5) * 0.14, 0);
-    mintRing.rotation.set(1.22 + Math.sin(t * 0.11) * 0.2, Math.sin(t * 0.07) * 0.38, 0.28 + Math.cos(t * 0.05) * 0.12);
-    var ringPos: number[][], ringScale: number, ringTilt: number;
-    var orbitPos = [Math.sin(t * 0.16) * 1.4, 4.7 + Math.cos(t * 0.13) * 0.5, Math.cos(t * 0.16) * 1.4];
-    if (p < 0.5) { ringPos = [orbitPos]; ringScale = 1; ringTilt = 1.05 + Math.sin(t * 0.09) * 0.3; }
-    else if (p < 0.66) {
-      var k1 = smooth(0.5, 0.6, p);
-      ringPos = [[lerp(orbitPos[0], 0, k1), lerp(orbitPos[1], -2.85, k1), lerp(orbitPos[2], 1.5, k1)]];
-      ringScale = lerp(1, 0.6, k1); ringTilt = lerp(1.05, 0.06, k1);
-    } else if (p < 0.825) {
-      var k2 = smooth(0.66, 0.74, p);
-      ringPos = [[0, lerp(-2.85, 0.22, k2), lerp(1.5, 5.5, k2)]];
-      ringScale = lerp(0.6, 0.78, k2); ringTilt = lerp(0.06, 1.45, k2);
-    } else {
-      var k3 = smooth(0.825, 0.885, p);
-      ringPos = [[0, lerp(0.22, 3.5, k3), lerp(5.5, 6.2, k3)]];
-      ringScale = lerp(0.78, 1.08, k3) * (1 - smooth(0.93, 1, p) * 0.35) * (1 + Math.sin(t * 1.25) * 0.03); ringTilt = lerp(1.45, 0.05, k3);
-    }
-    amberRing.position.set(ringPos[0][0], ringPos[0][1], ringPos[0][2]);
-    amberRing.scale.setScalar(ringScale);
-    amberRing.rotation.set(ringTilt, Math.sin(t * 0.14) * 0.2, Math.cos(t * 0.1) * 0.12);
-    var amberO = track([[0, 0], [0.09, 0.95], [0.43, 0.25], [0.52, 0.95], [0.93, 0.95], [1, 0.14]], p);
-    amberRing.userData.mat.opacity = amberO * (0.85 + 0.15 * Math.sin(t * 1.25) + state.heartPulse * 0.4);
-    amberRing.userData.halo.opacity = amberO * (0.15 + state.heartPulse * 0.3);
     // falling leaves: spring petals + autumn embers
     var leafO = track([[0.17, 0], [0.21, 0.8], [0.26, 0.15], [0.315, 0.9], [0.36, 0], [0.85, 0.4], [0.93, 0]], p);
     leafSprites.forEach(function (sp) {
@@ -452,7 +328,7 @@
     var stillFor = performance.now() - state.lastInput;
     if (stillFor > 10000 && frame % 2 === 1) return; // battery kindness, 30fps idle
     var t = clock.getElapsedTime();
-    var dt = Math.min(clock.getDelta ? 0.016 : 0.016, 0.05);
+    var dt = 0.016; // postprocessing ko nominal frame time; asal delta clock kha jata hai
     state.heartPulse *= 0.94;
     state.velocity *= 0.92;
     // cursor world point on z=4 plane
@@ -460,11 +336,11 @@
     var dir = vec.sub(camera.position).normalize();
     var dist = (4 - camera.position.z) / (dir.z || -1);
     if (isFinite(dist) && dist > 0) cursorWorld.copy(camera.position).add(dir.multiplyScalar(dist));
-    [canopyMat, flyMat, gridMat].forEach(function (m) { m.uniforms.uCursor.value.copy(cursorWorld); });
+    flyMat.uniforms.uCursor.value.copy(cursorWorld);
     flyMat.uniforms.uGather.value += (((stillFor > 1800 && state.pointerOn) ? 1 : 0) - flyMat.uniforms.uGather.value) * 0.02;
     poolMat.uniforms.uCursor.value.set(0.5 + state.px * 0.42, 0.5 + state.py * 0.42);
     poolMat.uniforms.uRipple.value = 0.5 + 0.5 * Math.sin(t * 0.7);
-    [canopyMat, reflMat, flyMat, gridMat, pulseMat, dustMat].forEach(function (m) {
+    [flyMat, pulseMat, dustMat].forEach(function (m) {
       m.uniforms.uTime.value = t;
       m.uniforms.uWind.value = Math.min(1, Math.abs(state.velocity));
       m.uniforms.uPulse.value = state.heartPulse;

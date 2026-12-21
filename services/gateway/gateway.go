@@ -22,8 +22,10 @@ import (
 //	GET  /v1/persona/{id} -> BRAIN_URL/v1/persona/{id}
 //
 // Every proxied request carries X-Session-Id (from the session cookie) and
-// X-Request-Id so the brain can tie a conversation to a visitor and logs can
-// be followed across both services.
+// X-Request-Id. The brain binds a persona to that session and to the owner
+// token it hands out at creation (the website sends it back as
+// X-Owner-Token, forwarded below), so knowing a persona UUID alone is not
+// enough to read, chat with or delete someone else's persona.
 type gateway struct {
 	cfg    Config
 	client *http.Client // regular proxied calls, whole-request timeout
@@ -62,10 +64,12 @@ func (g *gateway) routes() http.Handler {
 	limiter := newRateLimiter(g.cfg.RateLimitPerMin, g.cfg.TrustProxy)
 	r.Group(func(r chi.Router) {
 		r.Use(limiter.middleware)
+		r.Post("/v1/event", g.proxy(false))
 		r.Post("/v1/chat", g.proxy(false))
 		r.Post("/v1/chat/stream", g.proxy(true))
 		r.Post("/v1/persona", g.proxy(false))
 		r.Get("/v1/persona/{personaID}", g.proxy(false))
+		r.Delete("/v1/persona/{personaID}", g.proxy(false))
 	})
 
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
@@ -112,6 +116,9 @@ func (g *gateway) proxy(stream bool) http.HandlerFunc {
 		}
 		if accept := r.Header.Get("Accept"); accept != "" {
 			upstream.Header.Set("Accept", accept)
+		}
+		if token := r.Header.Get("X-Owner-Token"); token != "" {
+			upstream.Header.Set("X-Owner-Token", token)
 		}
 		upstream.Header.Set("X-Session-Id", sessionIDFrom(r))
 		upstream.Header.Set("X-Request-Id", middleware.GetReqID(r.Context()))

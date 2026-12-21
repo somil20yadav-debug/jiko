@@ -36,18 +36,10 @@ services:
     ports:
       - "${BRAIN_PORT:-8000}:8000"
     environment:
-      BRAIN_HOST: "0.0.0.0"
-      BRAIN_PORT: "8000"
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-jiko}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-jiko}"
       # Ollama runs on the host by default (privacy-first, local model).
-      # Point OLLAMA_HOST at a container/remote host if you run it elsewhere.
-      OLLAMA_HOST: "${OLLAMA_HOST:-http://host.docker.internal:11434}"
-      LLM_MODEL: "${LLM_MODEL:-llama3.1:8b}"
-      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-all-MiniLM-L6-v2}"
-      LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY:-}"
-      LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY:-}"
-      LANGFUSE_HOST: "${LANGFUSE_HOST:-https://cloud.langfuse.com}"
-      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      # Point OLLAMA_URL at a container/remote host if you run it elsewhere.
+      OLLAMA_URL: "${OLLAMA_URL:-http://host.docker.internal:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-llama3.2}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -68,7 +60,7 @@ services:
       - jiko
 
   gateway:
-    # Go API gateway: auth, rate limiting, sessions, chat streaming.
+    # Go API gateway: rate limiting, sessions, chat streaming.
     build:
       context: ./services/gateway
       dockerfile: Dockerfile
@@ -77,17 +69,10 @@ services:
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
     environment:
-      GATEWAY_HOST: "0.0.0.0"
-      GATEWAY_PORT: "8080"
       BRAIN_URL: "http://brain:8000"
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-jiko}:${POSTGRES_PASSWORD:-change-me}@postgres:5432/${POSTGRES_DB:-jiko}"
-      JWT_SECRET: "${JWT_SECRET:-change-me-in-production}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:8124,http://127.0.0.1:8124}"
       RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-60}"
-      SUPABASE_URL: "${SUPABASE_URL:-}"
-      SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:-}"
-      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY:-}"
-      LOG_LEVEL: "${LOG_LEVEL:-info}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -137,3 +122,4 @@ networks:
   jiko:
     name: jiko-net
     driver: bridge
+

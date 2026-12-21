@@ -95,33 +95,26 @@ pub fn analyze(text: &str) -> StyleProfile {
     let ws = words(text);
     let word_count = ws.len();
 
-    // Sentences: terminator runs (. ! ? …) count once each ("wait..." = 1).
+    // Sentences: terminator runs (. ! ? …) count once each ("wait..." = 1),
+    // par sirf jab usse pehle asal content aaya ho — shuru ke "..." ya
+    // khaali line sentence nahi hai, aur "hello.\nworld" do sentence hain.
     let mut sentence_count = 0usize;
     let mut exclamations = 0usize;
     let mut questions = 0usize;
-    let mut in_terminator = false;
+    let mut has_content = false;
     for c in text.chars() {
         match c {
-            '.' | '…' => {
-                if !in_terminator { sentence_count += 1; }
-                in_terminator = true;
-            }
-            '!' => {
-                exclamations += 1;
-                if !in_terminator { sentence_count += 1; }
-                in_terminator = true;
-            }
-            '?' => {
-                questions += 1;
-                if !in_terminator { sentence_count += 1; }
-                in_terminator = true;
+            '!' => { exclamations += 1; if has_content { sentence_count += 1; has_content = false; } }
+            '?' => { questions += 1; if has_content { sentence_count += 1; has_content = false; } }
+            '.' | '…' | '\n' => {
+                if has_content { sentence_count += 1; has_content = false; }
             }
             c if c.is_whitespace() => {}
-            _ => in_terminator = false,
+            _ => has_content = true,
         }
     }
-    if word_count > 0 && sentence_count == 0 {
-        sentence_count = 1; // a fragment with no terminator is one sentence
+    if has_content {
+        sentence_count += 1; // a fragment with no terminator is one sentence
     }
 
     let total_word_chars: usize = ws.iter().map(|w| w.chars().count()).sum();
@@ -237,6 +230,14 @@ mod tests {
         let p = analyze("STOP shouting Please");
         // 5 uppercase (STOP + P) of 18 letters
         assert!(close(p.uppercase_ratio, 5.0 / 18.0));
+    }
+
+    #[test]
+    fn sentence_count_needs_content() {
+        assert_eq!(analyze("hello.\nworld").sentence_count, 2);
+        assert_eq!(analyze("...hello world").sentence_count, 1);
+        assert_eq!(analyze("\n\nhello\n\nworld").sentence_count, 2);
+        assert_eq!(analyze("wait... really?!").sentence_count, 2);
     }
 
     #[test]

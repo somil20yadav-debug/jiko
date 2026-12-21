@@ -9,6 +9,7 @@ the active mode is reported in ``GET /health`` and in every chat response.
 
 from __future__ import annotations
 
+import re
 from typing import TypedDict
 
 from . import llm
@@ -30,6 +31,8 @@ class AgentState(TypedDict, total=False):
     generator: str
     critique: list
     trace: list
+    turn: int
+    history: list
 
 
 # --- nodes (shared by LangGraph and the sequential fallback) ---------------
@@ -81,6 +84,8 @@ def generate_node(state: AgentState) -> AgentState:
             memories=state.get("memories", []),
             style=state.get("style") or {},
             persona_name=state.get("persona_name") or "you",
+            turn=state.get("turn", 0),
+            history=state.get("history"),
         )
         state["reply"] = reply
         state["generator"] = generator
@@ -101,6 +106,7 @@ def self_critique_node(state: AgentState) -> AgentState:
                 else llm.rule_based_reply(
                     state["message"], state["language"],
                     state.get("memories", []), state.get("style") or {},
+                    state.get("turn", 0), state.get("history"),
                 )
             )
             break
@@ -109,6 +115,20 @@ def self_critique_node(state: AgentState) -> AgentState:
             if required not in reply:
                 critique.append(f"crisis number missing, restored: {required}")
                 reply = llm.crisis_reply(state["language"])
+    # Devanagari wale ko Roman jawab gaya to woh mirror nahi hai:
+    # LLM ne script badli ho to rule-based Devanagari jawab hi jayega.
+    if state.get("language") == "hindi" and \
+            len(re.findall(r"[\u0900-\u097F]", reply)) < 10:
+        critique.append("hindi reply not in Devanagari, replaced")
+        reply = (
+            llm.crisis_reply(state["language"])
+            if state.get("crisis")
+            else llm.rule_based_reply(
+                state["message"], state["language"],
+                state.get("memories", []), state.get("style") or {},
+                state.get("turn", 0), state.get("history"),
+            )
+        )
     if not critique:
         critique.append("ok: no banned claims, language mirrored")
     state["reply"] = reply
@@ -165,17 +185,23 @@ def _build_graph():
 
 
 def run_agent(message: str, persona_name: str, style: dict,
-              memory: VectorMemory) -> AgentState:
+              memory: VectorMemory, turn: int = 0,
+              history: list | None = None) -> AgentState:
     state: AgentState = {
         "message": message,
         "persona_name": persona_name,
         "style": style,
         "memory": memory,
         "trace": [],
+        "turn": turn,
+        "history": history or [],
     }
     graph = _build_graph()
     if graph is not None:
-        return graph.invoke(state)
+        try:
+            return graph.invoke(state)
+        except Exception:
+            pass  # wahi nodes neeche sequential chalenge
     for _name, fn in NODES:  # same nodes, sequential fallback
         state = fn(state)
     return state

@@ -86,10 +86,8 @@ def embed(text: str) -> list[float]:
             vector = model.encode(text, normalize_embeddings=True)
             return [float(v) for v in vector]
         except Exception:
-            global _model_failed
+            global _model, _model_failed
+            _model = None  # warna har embed par fail model dobara try hoga
             _model_failed = True
     return _hashing_embed(text)
 
-
-def embed_many(texts: list[str]) -> list[list[float]]:
-    return [embed(t) for t in texts]

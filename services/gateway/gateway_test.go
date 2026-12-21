@@ -49,10 +49,11 @@ func TestHealth(t *testing.T) {
 }
 
 func TestProxyChatForwardsBodyAndSession(t *testing.T) {
-	var gotPath, gotSession, gotRequestID, gotBody string
+	var gotPath, gotSession, gotRequestID, gotBody, gotOwnerToken string
 	brain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotSession = r.Header.Get("X-Session-Id")
+		gotOwnerToken = r.Header.Get("X-Owner-Token")
 		gotRequestID = r.Header.Get("X-Request-Id")
 		b, _ := io.ReadAll(r.Body)
 		gotBody = string(b)
@@ -65,8 +66,11 @@ func TestProxyChatForwardsBodyAndSession(t *testing.T) {
 	srv := httptest.NewServer(testGateway(t, brain.URL, nil))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/chat", "application/json",
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/chat",
 		strings.NewReader(`{"message":"kaun ho tum?"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Owner-Token", "owner-token-test")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,6 +91,9 @@ func TestProxyChatForwardsBodyAndSession(t *testing.T) {
 	}
 	if gotRequestID == "" {
 		t.Fatal("X-Request-Id not forwarded to brain")
+	}
+	if gotOwnerToken != "owner-token-test" {
+		t.Fatalf("X-Owner-Token = %q, want forwarded owner token", gotOwnerToken)
 	}
 }
 
@@ -269,6 +276,9 @@ func TestCORSPreflightAndOriginEcho(t *testing.T) {
 	}
 	if got := resp.Header.Get("Access-Control-Allow-Credentials"); got != "true" {
 		t.Fatalf("allow-credentials = %q, want true", got)
+	}
+	if got := resp.Header.Get("Access-Control-Allow-Headers"); !strings.Contains(got, "X-Owner-Token") {
+		t.Fatalf("allow-headers = %q, want X-Owner-Token allowed", got)
 	}
 
 	// Unknown origin gets no CORS grant.

@@ -33,17 +33,30 @@ JIKO is a reflection tool. It is **not** a therapist, not a replacement for
 people or professional care, and it makes no medical claims. See
 [Safety](#safety).
 
-## What it does
+## What works today
 
-- **Talk to yourself** — a persona shaped by your writing style, memories
-  and values, answering the way you would on a good day.
-- **Journal and reflect** — your thoughts stop getting lost in scattered
-  chats; they become the memory your second self speaks from.
-- **Decide with your own values** — hard calls, answered from what *you*
-  believe, not from a generic template.
-- **Write in your voice** — drafts that sound like you, because the style
-  model is yours.
-- **Time capsule** — talk to who you were, in the words you left behind.
+- **Landing + demo** — a desktop-first scroll landing (the honest
+  WHO/India loneliness report included) leading into a live demo.
+- **Upload → persona → chat** — drop your own writing (WhatsApp export
+  `.txt`/`.zip`, `.eml`/`.mbox`, `.md`, plain text). Other people's lines
+  are separated in your browser and never leave the device; only your
+  own lines build the persona, and the persona card shows what was read
+  and what was excluded before you talk to it.
+- **Talk to yourself** — replies mirror your language (English/Hinglish)
+  and your measured style. Generation is rule-based by default; a local
+  LLM via Ollama is optional (see [Architecture](#architecture)).
+- **Crisis safety** — crisis language stops the persona and points to a
+  real human: Tele-MANAS **14416** and **112** (see [Safety](#safety)).
+
+## Planned — not built yet
+
+These are direction, not features. Nothing below exists in the code today:
+
+- **Journal and reflect** — thoughts becoming long-term memory.
+- **Write in your voice** — drafts that sound like you.
+- **Time capsule** — talking to who you were.
+- **Accounts and persistence** — real login, personas stored in Postgres
+  (the schema in `db/` is ready; no service connects to it yet).
 
 ## Architecture
 
@@ -51,35 +64,32 @@ people or professional care, and it makes no medical claims. See
 flowchart LR
     subgraph Browser
         W[Website<br/>landing + demo UI]
-        R[Rust → WASM stylometry<br/>writing sample analysed<br/>on-device, never uploaded raw]
+        R[Rust → WASM stylometry<br/>typed sample analysed on-device;<br/>uploads parsed on-device,<br/>only your own lines sent]
     end
-    G[Go gateway<br/>auth · rate limit · sessions · streaming]
-    B[Python brain · FastAPI<br/>RAG · embeddings · agent loop]
-    DB[(Postgres + pgvector<br/>users · personas · chats · HNSW vectors)]
-    L[Ollama<br/>local LLM]
-    S[Supabase<br/>Google login]
+    G[Go gateway<br/>rate limit · sessions · streaming]
+    B[Python brain · FastAPI<br/>RAG · embeddings · agent loop<br/>personas in memory, TTL expiry]
+    DB[(Postgres + pgvector<br/>schema only — planned,<br/>nothing connects yet)]
+    L[Ollama<br/>optional local LLM]
 
     W -->|chat / API| G
     W --- R
     G --> B
-    G --> DB
-    G -. login .-> S
-    B --> DB
-    B --> L
+    B -.->|optional; rule-based<br/>replies without it| L
+    B -.->|planned persistence| DB
 ```
 
 | Layer | Language / tech | Real job it does |
 |---|---|---|
-| Website | TypeScript / HTML / CSS, GSAP + Lenis | Desktop-first scroll landing, live demo chat, login UI |
-| Brain | Python, FastAPI, Sentence Transformers, LangGraph, hnswlib | The persona's mind: embeddings, RAG over your memories, agent loop (plan → retrieve → style-check → generate → self-critique) |
-| Gateway | Go (chi), sqlc | API front door: auth, rate limiting, sessions, chat streaming |
-| Stylometry | Rust → WebAssembly (wasm-bindgen) | Analyses your writing sample **in the browser**; the raw sample never leaves your device |
-| Data | SQL, Postgres 16 + pgvector | Users, personas, chats, feedback, usage — and HNSW vector search inside Postgres |
-| Model | Ollama (local LLM) | Generation that can stay fully on your machine |
+| Website | TypeScript / HTML / CSS, GSAP + Lenis | Desktop-first scroll landing, live demo (upload → persona → chat; no real account — the demo entry is a labelled guest/fake login, nothing is saved) |
+| Brain | Python, FastAPI; optional Sentence Transformers, LangGraph, hnswlib (`requirements-ml.txt`) | The persona's mind: embeddings, RAG over your lines, agent loop (plan → retrieve → style-check → generate → self-critique). Without the ML extras it runs on honest fallbacks — hashing embeddings, brute-force cosine memory, sequential agent nodes, rule-based replies — and `GET /health` reports which mode is active. Personas live **in memory** and expire (default 2 hours) or on delete/restart |
+| Gateway | Go (chi) | API front door: rate limiting, sessions, chat streaming, proxy to the brain |
+| Stylometry | Rust → WebAssembly (wasm-bindgen) | Analyses a typed writing sample **in the browser** (JS mirror as fallback); other people's lines from an upload are separated on-device and never sent anywhere |
+| Data | SQL, Postgres 16 + pgvector, sqlc queries | **Schema only, planned:** migrations + queries exist in `db/`, but no running service connects to Postgres yet |
+| Model | Ollama (optional local LLM) | If reachable, generation uses it; otherwise replies are rule-based. Either way `/health` says which |
 
 Each language is here because it has a real job, not for show: Python for
 the ML ecosystem, Go for a fast concurrent gateway, Rust/WASM for private
-on-device analysis, SQL where the data actually lives.
+on-device analysis, and SQL ready for when persistence lands.
 
 ## Run it
 
@@ -97,15 +107,18 @@ docker compose up --build
 | website | http://localhost:8124 | Landing + demo (nginx, static) |
 | brain | http://localhost:8000 | Python/FastAPI persona service |
 | gateway | http://localhost:8080 | Go API gateway |
-| postgres | localhost:5432 | Postgres 16 + pgvector |
+| postgres | localhost:5432 | Postgres 16 + pgvector — schema only, no service uses it yet |
 
 Database migrations in `db/migrations/` run automatically the first time
-the Postgres volume is created. To start over from an empty database:
+the Postgres volume is created, so the planned schema is in place. To
+start over from an empty database:
 `docker compose down -v && docker compose up --build`.
 
-Ollama is expected on the host (`OLLAMA_HOST`, default
-`http://host.docker.internal:11434` inside compose) so the model and your
-words stay on your machine. Pull a model first, e.g. `ollama pull llama3.1:8b`.
+Ollama is optional. If you run it on the host, the brain reaches it via
+`OLLAMA_URL` (default `http://host.docker.internal:11434` inside compose)
+and `OLLAMA_MODEL` (default `llama3.2` — pull it first:
+`ollama pull llama3.2`). Without Ollama the brain answers rule-based and
+`/health` reports `rule-based-fallback`.
 
 ### Option B — Local, piece by piece
 
@@ -122,8 +135,10 @@ python3 -m http.server 8124 --directory website
 ```bash
 cd services/brain
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000   # entrypoint per services/brain
+pip install -r requirements.txt         # core; fallbacks active
+# optional real ML paths: pip install -r requirements-ml.txt
+uvicorn app.main:app --reload --port 8000
+# verify: curl http://127.0.0.1:8000/health
 ```
 
 **Gateway** (Go):
@@ -133,7 +148,8 @@ cd services/gateway
 go run .                                # listens on :8080
 ```
 
-**Database** (Postgres + pgvector, if you don't run the full compose):
+**Database** (planned persistence — schema only, nothing connects to it
+yet; Postgres + pgvector, if you don't run the full compose):
 
 ```bash
 docker run -d --name jiko-postgres -p 5432:5432 \
@@ -147,7 +163,7 @@ docker run -d --name jiko-postgres -p 5432:5432 \
 ```bash
 cd crates/stylometry-wasm
 cargo test
-wasm-pack build --target web            # output pkg/, loaded by the website
+wasm-pack build --target web            # output pkg/; website ships a prebuilt copy in website/vendor/stylometry/
 ```
 
 All configuration is via environment variables — see
@@ -169,6 +185,11 @@ npm test
 
 The tests serve `website/` themselves on port 8124. Set
 `JIKO_BASE_URL=https://…` to run them against a deployed site instead.
+`tests/qc-upload-pack.mjs` separately uploads 10 fixture formats
+(WhatsApp `.txt`/`.zip`, `.eml`, `.mbox`, journal, Devanagari, injection
+attempt, too-small) through the real demo against a running brain
+(`:8000`) + website (`:8124`) and checks persona facts, replies and that
+other people's words never leak.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs, on every push and PR:
 Python tests, `go vet` + `go test`, `cargo test`, the Playwright smoke
@@ -194,14 +215,17 @@ footnote:
 
 ## Privacy
 
-- **Your writing sample is analysed on your device.** Rust compiled to
-  WebAssembly runs the stylometry in your browser; the raw sample is not
-  uploaded for analysis.
-- **The model can be fully local** via Ollama — generation does not have to
-  leave your machine.
-- **Analytics are off by default.** The site is PostHog-ready, but PostHog
-  only loads if a `POSTHOG_KEY` is provided in the environment; with no
-  key, nothing is tracked.
+- **Other people's lines never leave your device.** Uploads are parsed in
+  your browser; only your own lines are sent to the brain to build the
+  persona, where they live in memory only — deleted on request, expired
+  after the TTL (default 2 hours), gone on restart. A typed sample's
+  style is measured on-device by Rust/WASM stylometry.
+- **The model can be fully local** via Ollama — and without it, replies
+  are rule-based. Generation does not have to leave your machine.
+- **No third-party analytics.** There is no PostHog (or any tracker) in
+  the code. The only counting is three anonymous in-memory funnel numbers
+  in the brain (demo opened / started / completed — no user data, no
+  public counter), readable only with an internal token.
 - Secrets live in `.env` (git-ignored) and in CI secret scanning
   (gitleaks), never in source.
 
@@ -212,18 +236,22 @@ This is a working prototype being built in the open, one piece at a time:
 - ✅ **Website** — desktop-first landing (hero, story, WHO/India report
   with the honest 36-second counter, answer, Try Demo) is live in
   `website/`.
-- ✅ **Demo chat** — works today with a **local fallback**: replies are
-  generated in your browser, rule-based, mirroring your language
-  (English/Hinglish), with the crisis safety response built in. It is
-  clearly labelled as a demo in the UI.
-- 🔌 **Login** — Google sign-in UI is in place and **Supabase-ready**:
-  provide `SUPABASE_URL` / `SUPABASE_ANON_KEY` to wire it up. The demo
-  build creates no account.
-- ✅ **Brain, gateway, database, Rust WASM** — built and tested locally
-  under `services/brain`, `services/gateway`, `db/` and `crates/`; the
-  website demo uses them when they are running and falls back to local
-  replies when they are not. Personas are still in-memory in the brain;
-  Postgres persistence is the next step.
+- ✅ **Demo** — upload your own writing (WhatsApp `.txt`/`.zip`,
+  `.eml`/`.mbox`, `.md`, text), see the persona card (your lines read,
+  everyone else's excluded on-device), then chat. Wired to the real
+  brain through the gateway when they are running; replies mirror your
+  language (English/Hinglish), crisis safety response built in, and if
+  the brain is unreachable it falls back to local replies and says so.
+  Replies are rule-based unless a local Ollama model is reachable.
+- 🚫 **No real account, no public visitor counter** — by design. The demo
+  entry is a labelled guest/fake login; nothing is saved. This is a
+  project: open the demo, give it a few true lines, talk to yourself.
+- ✅ **Brain, gateway, Rust WASM** — built and tested locally under
+  `services/brain`, `services/gateway` and `crates/`. Personas are
+  in-memory in the brain (TTL expiry, delete-my-data built in).
+- 🚧 **Postgres persistence** — schema + sqlc queries in `db/` only; no
+  service connects to it yet. That is the next step, not a shipped
+  feature.
 - 🚧 **SEO** — meta/OG/Twitter tags, `robots.txt` and `sitemap.xml` are in
   place with a placeholder domain (`jiko.example.com`) to swap at deploy.
 
@@ -236,9 +264,9 @@ WHO/survey figures above, and the counter is honest maths from them
 ```
 website/            Landing + demo (static; robots.txt, sitemap.xml)
 services/brain/     Python/FastAPI persona service (RAG, agent loop)
-services/gateway/   Go API gateway (auth, rate limit, streaming)
+services/gateway/   Go API gateway (rate limit, sessions, streaming)
 crates/             Rust → WASM on-device stylometry
-db/                 Postgres/pgvector migrations + queries
+db/                 Postgres/pgvector schema + queries (planned, not wired)
 tests/              Playwright smoke tests
 scripts/            Build helpers (single-file preview, WASM, tree portrait)
 docker-compose.yml  Full local stack (website, brain, gateway, postgres)

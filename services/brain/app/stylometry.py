@@ -34,8 +34,14 @@ _STOPWORDS = {
 
 
 def detect_language(text: str) -> str:
-    """Return 'hinglish', 'hindi' (Devanagari) or 'english'."""
-    if _DEVANAGARI_RE.search(text):
+    """Return 'hinglish', 'hindi' (Devanagari) or 'english'.
+
+    Ek Devanagari shabd Hinglish line mein ghus jaye to bhasha Hinglish
+    hi rehti hai; Devanagari tabhi jab wohi zyadatar likha ho.
+    """
+    devanagari = len(_DEVANAGARI_RE.findall(text))
+    latin = sum(1 for ch in text if ch.isascii() and ch.isalpha())
+    if devanagari and devanagari >= latin:
         return "hindi"
     words = [w.lower() for w in _WORD_RE.findall(text)]
     if not words:
@@ -90,6 +96,14 @@ def chunk_sample(text: str, max_chars: int = 400) -> list[str]:
         current = ""
         for sentence in _SENTENCE_RE.findall(para):
             sentence = sentence.strip()
+            if not sentence:
+                continue
+            while len(sentence) > max_chars:  # ek hi dev-line: hard split
+                if current:
+                    chunks.append(current)
+                    current = ""
+                chunks.append(sentence[:max_chars])
+                sentence = sentence[max_chars:].strip()
             if not sentence:
                 continue
             if len(current) + len(sentence) + 1 > max_chars and current:

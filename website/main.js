@@ -135,16 +135,7 @@
         // Original tree artwork: fades/pans through the journey, king of the hero.
         var treeEl = document.getElementById('tree-hero');
         if (treeEl) {
-            var keys = [[0, 0], [0.04, 0.25], [0.075, 0.97], [0.16, 0.97], [0.33, 0.82], [0.385, 0.35], [0.41, 0.05], [0.63, 0.05], [0.68, 0.72], [0.80, 0.92], [0.88, 0.96], [0.94, 0.8], [1, 0.88]];
-            var op = keys[keys.length - 1][1];
-            for (var ki = 1; ki < keys.length; ki++) {
-                if (p <= keys[ki][0]) {
-                    var kt = (p - keys[ki - 1][0]) / (keys[ki][0] - keys[ki - 1][0]);
-                    kt = kt * kt * (3 - 2 * kt);
-                    op = keys[ki - 1][1] + (keys[ki][1] - keys[ki - 1][1]) * kt;
-                    break;
-                }
-            }
+            var op = keyOp([[0, 0], [0.04, 0.25], [0.075, 0.97], [0.16, 0.97], [0.33, 0.82], [0.385, 0.35], [0.41, 0.05], [0.63, 0.05], [0.68, 0.72], [0.80, 0.92], [0.88, 0.96], [0.94, 0.8], [1, 0.88]], p);
             var phone = innerWidth <= 768;
             var scale = phone ? 1.16 + p * 0.05 : 1.02 + p * 0.06;
             treeEl.style.opacity = String(op);
@@ -156,16 +147,7 @@
         }
         var ringsEl = document.getElementById('rings-overlay');
         if (ringsEl) {
-            var rk = [[0, 0], [0.06, 0.6], [0.1, 0.9], [0.33, 0.55], [0.385, 0.15], [0.41, 0], [0.80, 0], [0.83, 0.5], [0.855, 0], [1, 0]];
-            var rop = rk[rk.length - 1][1];
-            for (var rki = 1; rki < rk.length; rki++) {
-                if (p <= rk[rki][0]) {
-                    var rt = (p - rk[rki - 1][0]) / (rk[rki][0] - rk[rki - 1][0]);
-                    rt = rt * rt * (3 - 2 * rt);
-                    rop = rk[rki - 1][1] + (rk[rki][1] - rk[rki - 1][1]) * rt;
-                    break;
-                }
-            }
+            var rop = keyOp([[0, 0], [0.06, 0.6], [0.1, 0.9], [0.33, 0.55], [0.385, 0.15], [0.41, 0], [0.80, 0], [0.83, 0.5], [0.855, 0], [1, 0]], p);
             ringsEl.style.opacity = String(rop * 0.18);
             ringsEl.style.transform = 'translate(-50%,-50%) scale(' + (1 + p * 0.05) + ')';
         }
@@ -179,7 +161,7 @@
             dawnEl.style.opacity = String(Math.max(0, Math.min(1, (p - 0.915) / 0.06)) * 0.55);
         if (p > 0.765 && p < 0.805 && !glimpseStarted)
             glimpseType();
-        if (p < 0.75 && glimpseStarted)
+        if ((p < 0.75 || p > 0.82) && glimpseStarted)
             glimpseReset();
         var portalLive = p > 0.862 && p < 0.935;
         if (portal)
@@ -512,7 +494,7 @@
     // Portal expands into the demo (shared-element feel, same world)
     if (portal)
         portal.addEventListener('click', function () {
-            gsap.fromTo('#demo-overlay .demo-inner', { scale: 0.86, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: EASE, delay: 0.12 });
+            gsap.fromTo('#demo-overlay .demo-inner', { scale: 0.86, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.9, ease: EASE, delay: 0.12, clearProps: 'transform,opacity,visibility' });
             if (lenis)
                 lenis.stop();
         });

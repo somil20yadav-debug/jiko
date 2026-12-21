@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JIKO 自己</title>
 <meta name="description" content="JIKO learns how you write, then talks back in your own voice — a second self.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23041008'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%236ff2b6' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f2b24a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="vendor/lenis.css">
 <link rel="stylesheet" href="style.css">
@@ -124,12 +125,12 @@
         <p class="lang-line" lang="hi" style="--x:16%;--y:10%;--t:17s;--d:-3s"><span class="lang-drift"><span class="lang-you">आज बहुत अकेला लग रहा है</span><span class="lang-self">मैं हूँ ना…</span></span></p>
         <p class="lang-line" lang="ja" style="--x:81%;--y:9%;--t:19s;--d:-8s"><span class="lang-drift"><span class="lang-you">今日はとても寂しい</span><span class="lang-self">ここにいるよ…</span></span></p>
         <p class="lang-line" lang="es" style="--x:13%;--y:38%;--t:21s;--d:-5s"><span class="lang-drift"><span class="lang-you">Hoy me siento en soledad</span><span class="lang-self">Estoy aquí…</span></span></p>
-        <p class="lang-line" lang="fr" style="--x:82.5%;--y:36%;--t:18s;--d:-11s"><span class="lang-drift"><span class="lang-you">Aujourd'hui, la solitude me pèse</span><span class="lang-self">Je suis là…</span></span></p>
+        <p class="lang-line" lang="fr" style="--x:80.5%;--y:36%;--t:18s;--d:-11s"><span class="lang-drift"><span class="lang-you">Aujourd'hui, la solitude me pèse</span><span class="lang-self">Je suis là…</span></span></p>
         <p class="lang-line" lang="pt" style="--x:15%;--y:68%;--t:20s;--d:-7s"><span class="lang-drift"><span class="lang-you">Hoje me sinto tão só</span><span class="lang-self">Estou aqui…</span></span></p>
-        <p class="lang-line" lang="de" style="--x:82.5%;--y:66%;--t:22s;--d:-2s"><span class="lang-drift"><span class="lang-you">Heute fühle ich mich so allein</span><span class="lang-self">Ich bin hier…</span></span></p>
+        <p class="lang-line" lang="de" style="--x:80.5%;--y:66%;--t:22s;--d:-2s"><span class="lang-drift"><span class="lang-you">Heute fühle ich mich so allein</span><span class="lang-self">Ich bin hier…</span></span></p>
         <p class="lang-line" lang="ar" dir="rtl" style="--x:30%;--y:86%;--t:18s;--d:-13s"><span class="lang-drift"><span class="lang-you">أشعر بوحدة شديدة اليوم</span><span class="lang-self">أنا هنا…</span></span></p>
         <p class="lang-line" lang="ko" style="--x:70%;--y:87%;--t:19s;--d:-6s"><span class="lang-drift"><span class="lang-you">오늘은 너무 외로워</span><span class="lang-self">내가 여기 있어…</span></span></p>
-        <p class="lang-line lang-hinglish" style="--x:50%;--y:6%;--t:23s;--d:-9s"><span class="lang-drift"><span class="lang-you">aaj bahut akela lag raha hai</span><span class="lang-self">main hoon na…</span></span></p>
+        <p class="lang-line lang-hinglish" style="--x:50%;--y:8.5%;--t:23s;--d:-9s"><span class="lang-drift"><span class="lang-you">aaj bahut akela lag raha hai</span><span class="lang-self">main hoon na…</span></span></p>
       </div>
       <div class="glimpse-center">
         <p class="glimpse-you"><span id="glimpse-you-text">I feel so alone today</span><i class="caret"></i></p>
@@ -157,7 +158,7 @@
       <span class="portal-ring ring-2" aria-hidden="true"></span>
       <span class="portal-word">Try Demo</span>
     </button>
-    <p class="privacy-line">First, a few lines in your own words. Your style is built in your browser — it never leaves your device.</p>
+    <p class="privacy-line">First, a few lines in your own words. Only your lines are read — other people's never leave your device.</p>
   </section>
 
   <footer class="scene s8" data-scene="8">
@@ -175,15 +176,75 @@
 <div class="scroll-space" aria-hidden="true"></div>
 
 <div class="overlay" id="demo-overlay" role="dialog" aria-modal="true" aria-label="JIKO demo">
+  <img class="home-tree" src="assets/tree.webp" alt="" aria-hidden="true">
+  <div class="home-dawn" aria-hidden="true"></div>
+  <div class="home-flies" aria-hidden="true"><i style="--x:12%;--y:62%;--d:0s"></i><i style="--x:24%;--y:74%;--d:2s"></i><i style="--x:78%;--y:66%;--d:1s"></i><i style="--x:88%;--y:80%;--d:3s"></i><i style="--x:64%;--y:84%;--d:4s"></i><i style="--x:36%;--y:88%;--d:1.6s"></i></div>
+  <header class="home-top" hidden>
+    <p class="home-brand">J I K O <span>—&nbsp; Meet yourself</span></p>
+    <nav class="home-nav" aria-label="Your home">
+      <button type="button" data-panel="memories">Memories</button><i aria-hidden="true">·</i>
+      <button type="button" data-panel="voice">Voice</button><i aria-hidden="true">·</i>
+      <button type="button" data-panel="past">Past</button>
+    </nav>
+  </header>
+  <aside class="home-panel" id="home-panel" hidden aria-live="polite">
+    <button class="panel-close" id="panel-close" aria-label="Close">×</button>
+    <h3 id="panel-title"></h3>
+    <div id="panel-body"></div>
+  </aside>
   <button class="overlay-close" aria-label="Close demo">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
   </button>
   <div class="demo-inner">
     <p class="demo-brand">JIKO <span>自己</span></p>
     <p class="chat-sub">Your second self, in your own voice.</p>
-    <div id="sample-step">
-      <h2 class="sample-title">First, your words.</h2>
-      <p class="sample-copy">Write two or three true lines, the way you write to yourself. Your style is read here in your browser and never leaves this device.</p>
+    <div id="login-step">
+      <p class="demo-tag">demo</p>
+      <h2 class="sample-title">Meet yourself.</h2>
+      <p class="sample-copy">A demo login — no account, no password, nothing saved.<br>Just a name, so your second self knows what to call you.</p>
+      <form id="login-form">
+        <input id="login-name" type="text" autocomplete="off" placeholder="Your name">
+        <div class="sample-actions">
+          <button id="login-go" class="demo-go" type="submit">Enter
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+          <button id="login-guest" class="demo-skip" type="button">Continue as guest</button>
+        </div>
+      </form>
+    </div>
+    <div id="sample-step" hidden>
+      <h2 class="sample-title">First,<br>your words.</h2>
+      <p class="sample-copy">Your WhatsApp chats, an email, anything you wrote.<br>JIKO reads <em>only your lines</em> — and builds you from them.</p>
+      <div id="drop-zone" role="button" tabindex="0" aria-label="Upload your chats">
+        <p class="drop-main">Drop your chats here, or tap to choose</p>
+        <p class="drop-sub">WhatsApp export (.txt / .zip) · email (.eml) · any text file</p>
+        <input id="upload-input" type="file" accept=".txt,.zip,.eml,.mbox,.md,text/plain" hidden>
+      </div>
+      <div class="truth-box">
+        <p>Only your lines are read. Other people's never leave this device.</p>
+        <p>No database, no account, no counter. Delete erases it instantly; it expires within two hours on its own.</p>
+      </div>
+      <p id="upload-note" class="upload-note"></p>
+      <div id="processing" hidden>
+        <div class="breath-ring" aria-hidden="true"></div>
+        <p id="processing-step" class="upload-note"></p>
+      </div>
+      <div id="persona-card" hidden>
+        <p class="sample-copy"><strong>Ye samjha maine tumse:</strong></p>
+        <ul id="persona-facts"></ul>
+        <div class="sample-actions">
+          <button id="persona-yes" class="demo-go">Haan, ye main hoon</button>
+          <button id="persona-no" class="demo-skip">Ye main nahi hoon</button>
+        </div>
+      </div>
+      <div id="speaker-step" hidden>
+        <p class="sample-copy">Which one is you?</p>
+        <div id="speaker-chips"></div>
+      </div>
+      <div class="sample-actions">
+        <button id="sample-data" class="demo-skip">No file handy? Try with sample chats</button>
+      </div>
+      <p class="sample-or">or write a few true lines yourself</p>
       <textarea id="sample-input" rows="3" placeholder="The way you'd say it to yourself…"></textarea>
       <div class="sample-actions">
         <button id="sample-go" class="demo-go">Begin
@@ -199,7 +260,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
       </button>
     </form>
-    <p class="chat-foot"><strong>In crisis: Tele-MANAS 14416 · Emergency&nbsp;112</strong></p>
+    <p class="chat-foot"><strong>In crisis: Tele-MANAS 14416 · Emergency&nbsp;112</strong><br><button id="delete-data" class="demo-skip" hidden>Delete my data</button></p>
   </div>
 </div>
 

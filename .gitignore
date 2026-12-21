@@ -52,6 +52,13 @@ pgdata/
 /models/
 jiko-preview*.html
 website/screenshots/
+screenshots/
+
+# Local design/reference work — not part of the shipped codebase
+design-options/
+website-v3-backup/
+landing/
+reels/
 
 # OS / editors
 .DS_Store

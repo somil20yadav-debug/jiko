@@ -1,0 +1,57 @@
+# JIKO live deploy — Render blueprint (brain + gateway).
+# Website static hai, woh Vercel par jayegi (vercel.json). Yahan sirf
+# peeche ke do service hain. Free tier sach: service so jati hai,
+# pehla jawab dheere aa sakta hai — demo tab tak local jawab deta hai
+# aur panel mein sach likhta hai.
+services:
+  - type: web
+    name: jiko-brain
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/brain/Dockerfile
+    dockerContext: ./services/brain
+    healthCheckPath: /health
+    envVars:
+      # No Ollama in the cloud free tier: brain uses its rule-based
+      # generator and /health says so honestly.
+      - key: OLLAMA_URL
+        value: http://127.0.0.1:9
+      - key: PERSONA_TTL_SECONDS
+        value: "7200"
+      # Andar ke 3 number (khula/shuru/pura) padhne ka token.
+      # Render dashboard mein khud bharna hai, repo mein kabhi nahi.
+      - key: INTERNAL_STATS_TOKEN
+        sync: false
+      - key: LOG_LEVEL
+        value: info
+
+  - type: web
+    name: jiko-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/gateway/Dockerfile
+    dockerContext: ./services/gateway
+    healthCheckPath: /health
+    envVars:
+      # Render internal hostname of the brain service above.
+      - key: BRAIN_URL
+        fromService:
+          name: jiko-brain
+          type: web
+          property: hostport
+      # Set after the website URL is known, e.g.
+      # https://jiko.vercel.app — comma separated, no trailing slash.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      # Brain free tier par so jata hai; pehla jawab 30-50s lag sakta
+      # hai, isliye gateway ka timeout default 60s se badha kar 90s.
+      - key: BRAIN_TIMEOUT_SECONDS
+        value: "90"

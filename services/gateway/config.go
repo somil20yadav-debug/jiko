@@ -24,7 +24,7 @@ type Config struct {
 func configFromEnv() Config {
 	cfg := Config{
 		Port:            envOr("PORT", "8080"),
-		BrainURL:        strings.TrimRight(envOr("BRAIN_URL", "http://localhost:8000"), "/"),
+		BrainURL:        brainURL(),
 		CORSOrigins:     splitCSV(envOr("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8124,http://127.0.0.1:8124")),
 		RateLimitPerMin: envInt("RATE_LIMIT_PER_MINUTE", 60),
 		SessionSecret:   os.Getenv("SESSION_SECRET"),
@@ -35,6 +35,12 @@ func configFromEnv() Config {
 	}
 	if cfg.RateLimitPerMin < 1 {
 		cfg.RateLimitPerMin = 60
+	}
+	if cfg.BrainTimeout <= 0 {
+		cfg.BrainTimeout = 60 * time.Second
+	}
+	if cfg.MaxBodyBytes <= 0 {
+		cfg.MaxBodyBytes = 1 << 20
 	}
 	return cfg
 }
@@ -71,4 +77,14 @@ func splitCSV(s string) []string {
 		}
 	}
 	return out
+}
+
+// brainURL normalises BRAIN_URL: hosting platforms (Render) hand over a
+// bare host:port with no scheme, which http.NewRequest would reject.
+func brainURL() string {
+	u := strings.TrimRight(envOr("BRAIN_URL", "http://localhost:8000"), "/")
+	if !strings.Contains(u, "://") {
+		u = "http://" + u
+	}
+	return u
 }

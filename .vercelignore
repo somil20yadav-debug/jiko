@@ -1,0 +1,20 @@
+# Vercel deploy mein sirf website ka asal hissa jaye.
+# Screenshots/QC/node_modules public nahi hone chahiye (374MB+ junk hai).
+website/screenshots
+website/node_modules
+website/src
+website/REFERENCE-NOTES.md
+website/package.json
+website/package-lock.json
+website/tsconfig.json
+website/README.md
+repos
+design-options
+landing
+reels
+website-v3-backup
+tests
+services
+crates
+db
+scripts

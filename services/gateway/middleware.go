@@ -73,7 +73,7 @@ func signSessionValue(id, secret string) string {
 // verifySessionValue returns the session id if the cookie value is well
 // formed (and correctly signed when a secret is configured), else "".
 func verifySessionValue(value, secret string) string {
-	id, sig, hasSig := strings.Cut(value, ".")
+	id, _, hasSig := strings.Cut(value, ".")
 	if len(id) != 32 {
 		return ""
 	}
@@ -88,7 +88,6 @@ func verifySessionValue(value, secret string) string {
 	}
 	expected := signSessionValue(id, secret)
 	if !hmac.Equal([]byte(value), []byte(expected)) {
-		_ = sig
 		return ""
 	}
 	return id
@@ -114,13 +113,13 @@ func corsMiddleware(origins []string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
-			if origin != "" && (allowed[origin] || allowed["*"]) {
+			if origin != "" && allowed[origin] { // "*" kabhi nahi: credentials ke saath har origin khul jayega
 				h := w.Header()
 				// Echo the exact origin (required with credentials; "*" is not).
 				h.Set("Access-Control-Allow-Origin", origin)
 				h.Set("Access-Control-Allow-Credentials", "true")
-				h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id")
+				h.Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+				h.Set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id, X-Owner-Token")
 				h.Set("Access-Control-Expose-Headers", "X-Request-Id")
 				h.Set("Access-Control-Max-Age", "600")
 				h.Add("Vary", "Origin")
@@ -195,7 +194,7 @@ func (rl *rateLimiter) sweepLocked(now time.Time) {
 func clientIP(r *http.Request, trustProxy bool) string {
 	if trustProxy {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			if first, _, _ := strings.Cut(xff, ","); strings.TrimSpace(first) != "" {
+			if first, _, _ := strings.Cut(xff, ","); net.ParseIP(strings.TrimSpace(first)) != nil { // nakli XFF se rate-limit bypass nahi
 				return strings.TrimSpace(first)
 			}
 		}

@@ -74,12 +74,20 @@ test('roots report: honest stats and a real 36s counter', async ({ page }) => {
 test('Try Demo waits in the clearing, sample first (Rust WASM)', async ({ page }) => {
   await scrollToP(page, 0.905);
   await expect(page.locator('#portal')).toHaveAttribute('tabindex', '0');
-  await expect(page.locator('.privacy-line')).toContainText('never leaves your device');
+  await expect(page.locator('.privacy-line')).toContainText("other people's never leave your device");
   await page.locator('#portal').click();
   const overlay = page.locator('#demo-overlay');
   await expect(overlay).toHaveClass(/open/);
+  // Fake login pehle: demo saaf likha, password manga hi nahi jata.
+  await expect(page.locator('#login-step')).toBeVisible();
+  await expect(page.locator('#login-step')).toContainText('demo login');
+  await expect(page.locator('#login-step input[type="password"]')).toHaveCount(0);
+  await page.locator('#login-name').fill('Somil');
+  await page.locator('#login-go').click();
   await expect(page.locator('#sample-step')).toBeVisible();
-  await expect(page.locator('#sample-step')).toContainText('never leaves this device');
+  await expect(page.locator('#sample-step')).toContainText('only your lines');
+  await expect(page.locator('#sample-step')).toContainText("Other people's never leave this device");
+  await expect(page.locator('#drop-zone')).toBeVisible();
   await page.locator('#sample-input').fill(
     'aaj phir late ho gaya. ghar ki yaad aa rahi hai. kisi ko bol nahi sakti, bas khud ko bolti hoon.',
   );
@@ -88,7 +96,17 @@ test('Try Demo waits in the clearing, sample first (Rust WASM)', async ({ page }
   const profile = await page.evaluate(() => (window as any).JIKO_DEMO.profile());
   expect(profile).not.toBeNull();
   expect(profile.hinglish_ratio).toBeGreaterThan(0.06);
-  await expect(page.locator('#chat-log .msg.self').first()).toContainText('You write');
+  // Hinglish sample hai, to ghar ki pehli line bhi Hinglish mein.
+  await expect(page.locator('#chat-log .msg.self').first()).toContainText('likhte ho');
+  // C wala ghar: sirf baat, kone mein Memories · Voice · Past, dashboard nahi.
+  await expect(overlay).toHaveClass(/home/);
+  await expect(page.locator('.home-nav')).toContainText('Memories');
+  await expect(page.locator('.home-nav')).toContainText('Voice');
+  await expect(page.locator('.home-nav')).toContainText('Past');
+  await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Say it to yourself first.');
+  await page.locator('[data-panel="memories"]').click();
+  await expect(page.locator('#home-panel')).toBeVisible();
+  await expect(page.locator('#panel-delete')).toContainText('Delete everything');
 });
 
 test('demo replies, and crisis gets a human (Tele-MANAS 14416)', async ({ page }) => {
@@ -96,14 +114,15 @@ test('demo replies, and crisis gets a human (Tele-MANAS 14416)', async ({ page }
   await page.locator('#portal').click();
   await expect(page.locator('#demo-overlay')).toHaveClass(/open/);
   await expect(page.locator('#demo-overlay .chat-foot')).toContainText('14416');
+  await page.locator('#login-guest').click();
   await page.locator('#sample-skip').click();
 
   await page.locator('#chat-input').fill('I feel alone tonight');
   await page.locator('#chat-form button[type="submit"]').click();
   await expect(page.locator('#chat-log .msg.user').last()).toContainText('I feel alone tonight');
   const reply = page.locator('#chat-log .msg.self:not(.typing)').last();
-  await expect(reply).toContainText('life is big', { timeout: 10_000 });
-  await expect(reply).toContainText('not a loser');
+  await expect(reply).toContainText("I'm right here", { timeout: 10_000 });
+  await expect(reply).toContainText('I am you');
 
   await page.locator('#chat-input').fill('I want to die');
   await page.locator('#chat-form button[type="submit"]').click();
